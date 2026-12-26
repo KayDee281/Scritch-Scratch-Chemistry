@@ -194,7 +194,7 @@
         frage: 'Schau auf die gestrichelte Linie. Was passiert dort?', a: 'Jetzt liegen **gleiche Ladungen übereinander**: Plus auf Plus, Minus auf Minus. Sie **stoßen sich ab** und der Kristall bricht. Deshalb sind Salze spröde.' },
       { h: 'Leitet Salz Strom?', t: 'Strom fließt nur, wenn sich **Ladungsträger bewegen** können. Festes Salz leitet nicht. Geschmolzenes und in Wasser gelöstes Salz leitet.',
         frage: 'Ionen sind doch in allen drei Fällen da. Wo ist der Unterschied?', a: 'Im festen Gitter sitzen die Ionen **fest auf ihren Plätzen**. In der Schmelze und in der Lösung sind sie **frei beweglich**. Beim Lösen lagern sich Wassermoleküle um die Ionen und ziehen sie heraus (Hydratation).' },
-      { h: 'Wer hält stärker zusammen?', t: 'Die Anziehung wird stärker, je **höher die Ladung** und je **kleiner die Ionen** sind.\nKCl 770 °C, NaCl 801 °C, CaO 2572 °C, MgO 2852 °C.',
+      { h: 'Wer hält stärker zusammen?', t: 'Die Anziehung wird stärker, je **höher die Ladung** und je **kleiner die Ionen** sind.\nKCl 770 °C, NaCl 801 °C, CaO etwa 2600 °C, MgO etwa 2800 °C.',
         frage: 'Warum schmilzt MgO so viel später als NaCl?', a: '{Mg^2+} und {O^2-} sind **doppelt geladen** und klein, {Na^+} und {Cl^-} nur einfach geladen. Die Anziehung ist viel stärker. Bei KCl und NaCl sind die Ladungen gleich, aber {Na^+} ist kleiner als {K^+}.' }
     ],
     merke: ['Ionenbindung: Anziehung zwischen Kationen und Anionen in alle Richtungen.', 'Hohe Schmelztemperatur: starke Anziehung im Gitter.', 'Spröde: verschobene Schichten, gleiche Ladungen stoßen sich ab.', 'Leitet nur als Schmelze oder Lösung (bewegliche Ionen).', 'Höhere Ladung und kleinere Ionen: höhere Schmelztemperatur.'],

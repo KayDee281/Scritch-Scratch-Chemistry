@@ -64,6 +64,17 @@ window.RL = { kapitel: [], themen: [] };
   RL.elemente = roh.map(r => ({ Z: r[0], s: r[1], name: r[2], masse: r[3], A: r[4], hg: r[5], p: r[6], art: r[7] }));
   RL.weitere = [[26, 'Fe', 'Eisen'], [29, 'Cu', 'Kupfer'], [30, 'Zn', 'Zink'], [35, 'Br', 'Brom'], [47, 'Ag', 'Silber'], [53, 'I', 'Iod'], [79, 'Au', 'Gold'], [82, 'Pb', 'Blei']]
     .map(r => ({ Z: r[0], s: r[1], name: r[2] }));
+  // Woran man das Element im Alltag erkennt (kurz, für die Begründungen auf den Losen)
+  RL.fakt = {
+    H: 'Das leichteste Gas überhaupt.', He: 'Füllt Luftballons.', Li: 'Steckt in Handy-Akkus.', Be: 'Sehr leicht und sehr hart.', B: 'Steckt in hitzefestem Glas.',
+    C: 'Als Graphit und als Diamant bekannt.', N: 'Macht 78 % der Luft aus.', O: 'Macht 21 % der Luft aus.', F: 'Reagiert mit fast allem.', Ne: 'Leuchtet in Leuchtröhren rot.',
+    Na: 'So weich, dass man es schneiden kann.', Mg: 'Verbrennt mit grellem Licht.', Al: 'Leicht, gut für Dosen und Flugzeuge.', Si: 'Daraus sind Computerchips.', P: 'Steckt in der Reibfläche von Streichhölzern.',
+    S: 'Gelb und spröde.', Cl: 'Ein giftiges, gelbgrünes Gas.', Ar: 'Schutzgas beim Schweißen.', K: 'Reagiert heftig mit Wasser.', Ca: 'Steckt gebunden in Knochen und Kalk.',
+    Ti: 'Leicht und fest, gut für Implantate.', Cr: 'Macht Stahl rostfrei.', Mn: 'Macht Stahl härter.', Fe: 'Hauptteil von Stahl, kann rosten.', Co: 'Steckt in Akkus und Magneten.', Ni: 'Steckt in Münzen.',
+    Cu: 'Leitet Strom sehr gut: Kabel!', Zn: 'Schützt Eisen vor Rost.', Se: 'Der Körper braucht winzige Mengen davon.', Br: 'Eine rotbraune Flüssigkeit.', Kr: 'Ein Füllgas für Lampen.',
+    Ag: 'Leitet Strom am besten von allen.', Sn: 'Damit wird gelötet.', I: 'Grauschwarze Kristalle, violetter Dampf.', Xe: 'Leuchtet in hellen Scheinwerfern.', Ba: 'Färbt Flammen grün.',
+    W: 'Schmilzt erst bei über 3400 °C.', Pt: 'Steckt im Abgaskatalysator.', Au: 'Läuft an der Luft nicht an.', Hg: 'Das einzige Metall, das bei 20 °C flüssig ist.', Pb: 'Weich und sehr schwer.', Rn: 'Ein radioaktives Gas aus dem Boden.'
+  };
   RL.el = s => RL.elemente.find(e => e.s === s);
   RL.roem = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][n];
   RL.stufen = e => { const r = []; for (const max of [2, 8, 8, 2]) { if (e <= 0) break; r.push(Math.min(max, e)); e -= max; } return r; };

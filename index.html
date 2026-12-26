@@ -7,18 +7,21 @@
   <title>Scritch Scratch Chemistry</title>
   <meta name="claude:search" content="Scritch Scratch Chemistry ist ein Chemie-Lernspiel im Pixel-Look. Auf einem Holztisch rubbelt man Lose frei und entscheidet, welche Felder richtig sind. Telefon für Tipps, Mülleimer für schlechte Lose.">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/bilder.css">
 </head>
 <body>
   <canvas id="untergrund" aria-hidden="true"></canvas>
   <!-- Tischfläche: hier liegen später die Lose. Der Tisch wird um dieses Element herum gezeichnet. -->
   <main id="tisch"></main>
   <div id="raum">
+    <button class="ding d-heft" aria-label="Lernheft: Erklärungen und Bonusaufgaben"></button>
     <button class="ding d-telefon" aria-label="Telefon: Tipp holen"></button>
     <span class="ding d-waschbecken"></span>
     <button class="ding d-eimer" aria-label="Mülleimer: Los wegwerfen"></button>
   </div>
 
   <button id="hilfe" aria-label="Spielerklärung">?</button>
+  <div id="werkzeuge"></div>
 
   <aside id="links" aria-label="Lose und Geräte">
     <p id="taler"><b>0</b><span class="nur-vorlesen"> Taler</span></p>
@@ -27,7 +30,7 @@
       <button role="tab" id="r-geraete" aria-controls="p-geraete" aria-selected="false" tabindex="-1">Geräte</button>
     </div>
     <div class="fach" id="p-lose" role="tabpanel" aria-labelledby="r-lose"><ul id="lose"></ul></div>
-    <div class="fach" id="p-geraete" role="tabpanel" aria-labelledby="r-geraete" hidden><p class="leer">Noch keine Geräte</p></div>
+    <div class="fach" id="p-geraete" role="tabpanel" aria-labelledby="r-geraete" hidden></div>
   </aside>
 
   <aside id="rechts" aria-labelledby="t-verb">
@@ -56,9 +59,13 @@
   <script src="js/speicher.js"></script>
   <script src="js/regeln.js"></script>
   <script src="js/leisten.js"></script>
+  <script src="js/ton.js"></script>
+  <script src="js/aufgaben.js"></script>
+  <script src="js/heft.js"></script>
   <script src="js/teller.js"></script>
   <script src="js/jackpot.js"></script>
   <script src="js/los.js"></script>
+  <script src="js/geraete.js"></script>
   <script src="js/erklaerung.js"></script>
 </body>
 </html>

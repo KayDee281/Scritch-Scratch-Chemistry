@@ -10,7 +10,7 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - Vorlagenbilder des Nutzers geben Aufbau und Stimmung vor. Grafiken selbst zeichnen, nichts aus anderen Spielen übernehmen.
 - Arbeite selbstständig; frag nur bei Designfragen, Löschen oder wenn etwas Geld kostet.
 - Schreibe Tests für die Spiellogik und führe sie nach jeder Änderung aus: `node --test tests/logik.test.js`
-- Teste das Spiel wenn möglich im Browser (auch Handygröße): `node tests/browser.js` (braucht Playwright).
+- Teste das Spiel wenn möglich im Browser (auch Handygröße): `node tests/browser.js` (braucht Playwright). Einzelne Teile parallel: `node tests/browser.js Bildordner lernen,geraete`. Nach größeren Änderungen einmal ganz durchspielen: `node tests/durchspielen.js Bildordner 0.92` (dauert etwa fünf Minuten, mit `handy` als drittem Wert im Hochformat).
 - Behebe gefundene Fehler selbst, bevor du fertig meldest.
 - Am Ende kurz: was geändert, was geprüft, was der Nutzer testen soll.
 
@@ -32,21 +32,25 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 
 - `js/pixel.js`: Pixelzeichner für Gegenstände und Symbole (`PIXEL.bild('telefon')`)
 - `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Drei Upgrades mit je fünf Käufen: Münzgröße, Rubbelkraft, Glück (Nieten 20 % → 5 %). Preise und Wirkung in `js/regeln.js`.
-- `js/speicher.js`: Taler und Rekorde in `localStorage` (`STAND`)
+- `js/speicher.js`: Spielstand in `localStorage` (`STAND`): Taler, Rekorde, freie Lose, Lernstand und Fehler je Thema, Geräte
 - `js/regeln.js`: reine Spiellogik (`REGELN`): ziehen, werten, abrechnen. Neue Logik hierher, mit Test.
+- `js/heft.js`: Lernheft auf dem Tisch: Erklärkarten (`RL.erklaeren`), Bonusaufgaben (`RL.bonusaufgabe`), eigene Fehler, Sterne. Dazu das Blatt über dem Spiel (`RL.blatt`), das auch die Geräte benutzen.
+- `js/aufgaben.js`: zeichnet und prüft die Aufgaben aus `inhalt/` (`RL.aufgabe`): Auswahl, Sortieren, Lücken, Zahlen, Ausgleichen, Salze, Kästchen
+- `js/geraete.js`: Geräte. Preise in `js/regeln.js` (`GERAETE`).
+- `js/ton.js`: Klänge und Musik, nur mit gekauftem Radio (`RL.ton`)
 - `js/teller.js`: Nebenjob Teller waschen (`RL.teller`)
 - `js/los.js`: Spielmechanik eines Loses (auflegen, rubbeln, werten, Telefon, Mülleimer, Tastatur)
 - `js/jackpot.js`: Vollbild „Super Jackpot“ mit Diamantenregen (`RL.jackpot`). Fünfmal schnell auf die Taler tippen zeigt ihn zum Testen ohne Gewinn.
-- `js/erklaerung.js`: Spielerklärung (fünf Seiten), beim ersten Start automatisch, danach über den Knopf „?“
+- `js/erklaerung.js`: Spielerklärung (sechs Seiten), beim ersten Start automatisch, danach über den Knopf „?“
 - `lose/*.js`: je Los eine Datei mit Titel, Aufgabe, Tipp, Feldern und Zeichnung (`LOSE[themaId]`). Ein Thema ohne Los erscheint als „Gesperrt“.
-- `tests/`: `logik.test.js` (Spiellogik, Inhalte), `browser.js` (ganzes Spiel in fünf Bildschirmgrößen)
+- `tests/`: `logik.test.js` (Spiellogik, Inhalte), `browser.js` (alle Teile in fünf Bildschirmgrößen), `durchspielen.js` (spielt von 0 Talern bis alles gemeistert ist), `helfer.js` (löst Aufgaben über die echten Knöpfe)
 - `fonts/`: Pixelify Sans (OFL)
 
-- `css/bilder.css`: Farben der Chemie-Zeichnungen (bisher nur im Katalog genutzt)
+- `css/bilder.css`: Farben der Chemie-Zeichnungen (Spiel und Katalog)
 - `werkzeuge/katalog.js`: erzeugt den Fragenkatalog (nur Entwicklung, nicht Teil des Spiels)
 
-Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt die Losliste nur die Thementitel:
-- `js/kern.js`: Textformat (`{H2O}`, `{SO4^2-}`), Elementdaten, Bauhelfer für Aufgaben
+Lerninhalte, **noch nicht vom Nutzer freigegeben**. Sie sind trotzdem schon im Spiel, weil der Nutzer am 26.12.2026 selbstständiges Weiterbauen gewünscht hat. Seine Korrekturen hier eintragen:
+- `js/kern.js`: Textformat (`{H2O}`, `{SO4^2-}`), Elementdaten, Alltagssätze zu den Elementen (`RL.fakt`), Bauhelfer für Aufgaben
 - `js/bilder.js`: Zeichnungen als SVG (Atome, Moleküle, Diagramme)
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
 
@@ -56,17 +60,32 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 3. Sind nur noch falsche Felder übrig: Los in den Mülleimer. Der Gewinn bleibt. Übersehene richtige Felder werden erklärt.
 4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10), außer bei einer Niete. **Super Jackpot** (Wunsch des Nutzers): Bei rund 3 von 100 Losen sind alle Felder richtig. Wer alle freirubbelt, bekommt das Zehnfache eines Feldes und den Jackpot-Bildschirm (`JACKPOT`).
 5. **Lose kosten Taler**, man kann bis auf 0 fallen (nie darunter). Fehler mit leerer Kasse werden mit den nächsten Treffern verrechnet, solange Lose auf dem Tisch liegen. **Teller waschen** ist immer gratis und bringt 3 Taler je Teller.
-6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 120 %, Fehler −60 %, Bonus 200 %, Freischalten 3-mal der Wert des vorigen Loses. **Das ganze Spiel (22 Lose) soll etwa 30 Minuten dauern** (Test „Spieldauer“). **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Blind alles aufrubbeln muss immer Verlust machen, auch mit vollem Glück und Jackpots. Tests rechnen das nach und simulieren verschieden starke Spieler.
-7. Fragen, die nicht auf Felder passen (z. B. Gleichungen ausgleichen), werden Bonusaufgaben auf dem Los.
+6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 120 %, Fehler −60 %, Bonus 200 %, Freischalten 3-mal der Wert des vorigen Loses. **Das ganze Spiel (22 Lose) soll etwa 30 Minuten dauern**, das Lesen aller Erklärungen kommt dazu (Test „Spieldauer“). **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Blind alles aufrubbeln muss immer Verlust machen, auch mit vollem Glück und Jackpots. Tests rechnen das nach und simulieren verschieden starke Spieler.
+7. **Stufen und Bonusaufgaben:** Treffer füllen den grünen Balken (`LERNSTUFEN`: 4, 9, 15, 22). Ist er voll, wartet eine Bonusaufgabe aus `inhalt/`. Richtig: Stufe hoch und Prämie (4-mal der Wert eines Feldes, nach einem Fehlversuch 2-mal). Falsch kostet nichts. Stufe 5 heißt gemeistert. **Ein neues Los gibt es erst, wenn das vorige Stufe 2 hat** (`FREI_AB`), sonst überspringt man Themen.
 8. **Abwechslung:** Jedes Los bringt andere Inhalte. `ziehen()` in `js/regeln.js` nimmt zuerst Ungesehenes, dann lange nicht Gezeigtes, und merkt sich das im Speicher. Jedes neue Los braucht einen großen Vorrat: etwa 25 richtige und 25 falsche Dinge, je mit Begründung.
 
 9. **Mehrere Lose:** Mehrmals tippen kauft mehrere, höchstens 6 liegen auf dem Tisch. Eins ist groß, die anderen liegen klein verstreut und lassen sich antippen, verschieben oder in den Müll ziehen.
 
+10. **Erst erklären, dann üben:** Nach dem Freischalten wird die Erklärung angeboten (freiwillig). Fürs erste Lesen gibt es den Preis eines Loses geschenkt.
+11. **Eigene Fehler kommen wieder**, frühestens nach zwei anderen Losen desselben Themas, und stehen im Lernheft unter „Das hakt noch“.
+
+## Geräte (eigene Ideen, vom Nutzer noch nicht gesehen)
+| Gerät | Taler | Wirkung |
+|---|---|---|
+| Periodensystem | 30 | Nachschlagen, Taste P. Bleibt bei Apfelbaum und Glückskatze zu. |
+| Atombaukasten | 60 | Atome und Ionen bauen, Aufträge für 10 Taler, Taste B |
+| Radio | 80 | Musik und Geräusche, ohne Radio ist das Spiel stumm |
+| Bunsenbrenner | 120 | Flammenfärbung, unbekannte Proben für 10 Taler, Taste F |
+| Rubbelbot | 200 | rubbelt neue Lose an, nie so weit, dass es zählt |
+| Serienzähler | 400 | mehr Bonus für fehlerfreie Lose in Folge |
+| Detektor | 900 | zeigt ein falsches Feld, lädt mit drei fehlerfreien Losen, Taste D |
+
 ## Gegenstände
+- Lernheft: oben links auf dem Tisch, Taste L. Ein gelbes Ausrufezeichen heißt: Bonusaufgabe wartet.
 - Telefon: gibt Tipps (kostenlos). Mülleimer: entsorgt das Los (antippen oder hineinziehen), der Deckel klappt dabei auf. Waschbecken: vorerst ohne Funktion.
 
 ## Tastatur
-Pfeile bewegen die Münze, Leertaste rubbelt, T Telefon, M Mülleimer.
+Pfeile bewegen die Münze, Leertaste rubbelt, T Telefon, M Mülleimer, L Lernheft, P/B/F/D Geräte. Escape schließt ein Blatt.
 
 ## Look der Lose
 Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rubbelfelder. **Jedes neue Los braucht ein eigenes Design.** Erst die Vorlagen des Nutzers verwenden (Aufbau und Stimmung, alles selbst gezeichnet). Sind sie aufgebraucht, neue beim Nutzer anfordern und nicht selbst ausdenken.
@@ -103,9 +122,9 @@ Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil
 - [x] Lose 3 bis 5: „Glückskatze“, „Triple 7“, „Doppelglück“ (Inhalte noch nicht freigegeben)
 - [x] Lose 6 bis 10: „Mini Disco“, „Adventskalender“, „Kratz mich!“, „Strandgut“, „Schnelle Kohle“ (Inhalte noch nicht freigegeben)
 - [x] Super Jackpot
-- [ ] Lose 11 bis 22 (braucht neue Vorlagen), Stufen
-- [ ] Erklärkarten vor dem Üben
+- [ ] Lose 11 bis 22 (braucht neue Vorlagen). Ihre Erklärkarten und Aufgaben sind fertig und getestet, sie erscheinen von selbst, sobald das Los da ist.
+- [x] Stufen, Erklärkarten vor dem Üben, Lernheft, Fehler wiederholen
 - [x] Upgrades Münzgröße, Rubbelkraft und Glück
-- [ ] Geräte
-- [ ] Bonusaufgaben
+- [x] Geräte und Bonusaufgaben
+- [ ] Rückmeldung des Nutzers zu Lernheft, Geräten und Stufen einarbeiten
 - [x] **Spielerklärung ganz am Anfang**: Spielprinzip mit allen Regeln, beim ersten Start automatisch, später erneut aufrufbar

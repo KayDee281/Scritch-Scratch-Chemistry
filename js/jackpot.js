@@ -20,14 +20,16 @@
     });
   }
 
-  function zeigen(betrag, danach, probe) {
+  // sonst: { titel, text } für andere Anlässe ohne Gewinn
+  function zeigen(betrag, danach, probe, sonst) {
     if (offen) return;
     const vorher = document.activeElement;
-    const wurzel = el('div', 'jackpot'), leinwand = el('canvas'), x = leinwand.getContext('2d');
-    wurzel.setAttribute('role', 'dialog'); wurzel.setAttribute('aria-modal', 'true'); wurzel.setAttribute('aria-label', 'Super Jackpot! ' + betrag + ' Taler extra');
+    const wurzel = el('div', 'jackpot' + (sonst ? ' lang' : '')), leinwand = el('canvas'), x = leinwand.getContext('2d');
+    wurzel.setAttribute('role', 'dialog'); wurzel.setAttribute('aria-modal', 'true'); wurzel.setAttribute('aria-label', sonst ? sonst.titel.join(' ') : 'Super Jackpot! ' + betrag + ' Taler extra');
     const wort = (w, ab) => '<span>' + [...w].map((z, i) => `<i style="--n:${ab + i}">${z}</i>`).join('') + '</span>';
-    const mitte = el('div', 'jackpot-mitte', '<h2 aria-hidden="true">' + wort('Super', 0) + ' ' + wort('Jackpot', 5) + '</h2><p>' + (probe ? 'Nur zum Anschauen, ohne Gewinn.' : 'Alle Felder waren richtig!') + '</p>');
-    const summe = el('p', 'jackpot-summe'), knopf = el('button', 'knopf', probe ? 'Schließen' : 'Einsammeln');
+    const mitte = el('div', 'jackpot-mitte', '<h2 aria-hidden="true">' + (sonst ? wort(sonst.titel[0], 0) + ' ' + wort(sonst.titel[1], 5) : wort('Super', 0) + ' ' + wort('Jackpot', 5)) + '</h2><p>' + (sonst ? sonst.text : probe ? 'Nur zum Anschauen, ohne Gewinn.' : 'Alle Felder waren richtig!') + '</p>');
+    RL.ton('jackpot');
+    const summe = el('p', 'jackpot-summe'), knopf = el('button', 'knopf', sonst ? 'Weiter' : probe ? 'Schließen' : 'Einsammeln');
     mitte.append(summe, knopf); wurzel.append(leinwand, mitte); document.body.append(wurzel);
 
     let b, h;
@@ -82,10 +84,10 @@
       rest = Math.min(5, rest + (zuletzt ? (jetzt - zuletzt) / 16.67 : 1)); zuletzt = jetzt;
       for (; rest >= 1; rest--) schritt();
       malen();
-      if (!probe) summe.textContent = zahl(betrag * Math.min(1, Math.max(0, (t - 50) / 60)));
+      if (!probe && !sonst) summe.textContent = zahl(betrag * Math.min(1, Math.max(0, (t - 50) / 60)));
     }
     if (ruhig) { for (let i = 0; i < 170; i++) schritt(); malen(); } else laeuft = requestAnimationFrame(bild);
-    if (!probe) summe.textContent = zahl(ruhig ? betrag : 0);
+    if (!probe && !sonst) summe.textContent = zahl(ruhig ? betrag : 0);
 
     // Kurz warten, damit niemand den Bildschirm aus Versehen wegtippt
     let bereit = false; setTimeout(() => { bereit = true; wurzel.classList.add('bereit'); }, ruhig ? 0 : 900);

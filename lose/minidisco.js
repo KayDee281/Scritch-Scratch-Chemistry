@@ -8,7 +8,7 @@
   const dinge = RL.elemente.flatMap(({ s, Z }) => {
     const richtig = RL.stufen(Z), aussen = richtig[richtig.length - 1], loesung = `Richtig: ${punkt(richtig)}.`;
     const d = (v, gut, text) => ({ f: s + ' ' + punkt(v), symbol: `<sub>${Z}</sub>${s}`, name: punkt(v), klasse: 'disco', gut, text: `**${s}, ${punkt(v)}${gut ? ':** Stimmt! ' : '?** Nein. '}${text}` });
-    const aus = [d(richtig, true, `${Z} ${Z === 1 ? 'Elektron' : 'Elektronen'}, davon ${aussen} ganz außen.`)];
+    const aus = [d(richtig, true, Z === 2 ? 'Mit 2 ist Stufe 1 schon voll: Edelgas.' : Z === 1 ? 'Ein Elektron, Hauptgruppe I.' : `${aussen} ganz außen, also Hauptgruppe ${RL.roem(aussen)}${aussen === 8 ? ': Edelgas' : ''}.`)];
     // Fehler 1: eins zu viel oder zu wenig, das gehört dann zu einem anderen Element
     const v = RL.stufen(Z % 2 && Z > 1 ? Z - 1 : Z === 20 ? 19 : Z + 1), n = summe(v);
     aus.push(d(v, false, `Das sind ${n}, ${s} hat aber ${Z}. ${loesung}`));

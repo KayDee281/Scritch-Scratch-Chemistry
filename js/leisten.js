@@ -34,13 +34,17 @@
       k.dataset.id = t.id;
       text.append(neu('span', 'name', trennen(LOSE[t.id].titel)), neu('span', 'thema', trennen(t.titel)));
       const s = REGELN.stufe(i), preis = neu('span', 'preis'); text.append(preis);
-      const stufe = neu('span', 'stufe', 'Stufe 1'); stufe.append(neu('i')); text.append(stufe);
+      const stufe = neu('span', 'stufe'), wort = neu('span'), balken = neu('i'); stufe.append(wort, balken); text.append(stufe);
       k.addEventListener('click', () => RL.losWaehlen(t.id));
       STAND.beiAenderung(st => {
         const offen = !s.frei || STAND.istFrei(t.id), kostet = offen ? s.preis : s.frei;
         k.classList.toggle('neu', !offen);
         preis.textContent = (offen ? '' : 'Neu: ') + zahl(kostet) + ' Taler';
-        preis.classList.toggle('teuer', st.taler < kostet);
+        preis.classList.toggle('teuer', st.taler < kostet || (!offen && STAND.lernstand(RL.themen[i - 1].id).stufe < REGELN.FREI_AB));
+        // Stufe und Weg bis zur nächsten Bonusaufgabe
+        const l = STAND.lernstand(t.id), bereit = REGELN.bonusBereit(l), ab = REGELN.LERNSTUFEN[l.stufe - 2] || 0, bis = REGELN.LERNSTUFEN[l.stufe - 1];
+        wort.textContent = bereit ? 'Bonusaufgabe!' : 'Stufe ' + l.stufe; stufe.classList.toggle('bereit', bereit);
+        balken.style.setProperty('--voll', bis ? Math.min(1, Math.max(0, (l.punkte - ab) / (bis - ab))) * 100 + '%' : '100%');
       });
       k.append(PIXEL.bild(LOSE[t.id].bild), text);
     } else {
@@ -59,7 +63,7 @@
     text.append(neu('span', 'name', v.name), v.schild, v.stufe);
     k.append(PIXEL.bild(v.bild), text);
     k.disabled = true;
-    k.addEventListener('click', () => { const preis = REGELN.VERBESSERN[v.was][STAND.stand[v.was]]; if (STAND.stand.taler >= preis) STAND.verbessern(v.was, preis); });
+    k.addEventListener('click', () => { const preis = REGELN.VERBESSERN[v.was][STAND.stand[v.was]]; if (STAND.stand.taler >= preis) { STAND.verbessern(v.was, preis); RL.ton('kauf'); } });
     li.append(k); $('#verbesserungen').append(li);
   });
 

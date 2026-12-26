@@ -11,11 +11,11 @@
   ];
   const dinge = FRAGEN.flatMap(([k, formel, e]) => {
     const index = RL.atome(formel)[e], n = k * index, vor = (k > 1 ? k + ' ' : '') + formel, klammer = formel.includes('(');
-    const rechnung = klammer ? `Die ${index} hinter der Klammer gilt für alles darin: ${n} ${e}.` : k > 1 ? `${k} vorne mal ${index} im Teilchen, also ${n} ${e}.` : `Die kleine Zahl hinter ${e} sagt: ${n} ${e}.`;
+    const rechnung = klammer ? `Die ${index} hinter der Klammer gilt für alles darin: ${n} ${e}.` : k > 1 ? `${k} vorne mal ${index} in der Formel, also ${n} ${e}.` : `Die kleine Zahl hinter ${e} sagt: ${n} ${e}.`;
     const d = (zahl, gut, text) => ({ f: `${vor} ${zahl}${e}`, symbol: RL.formel(vor), name: `${zahl} × ${e}`, klasse: 'mittel' + (vor.length > 6 ? ' eng' : ''), gut, text: `**{${vor}}, ${zahl} × ${e}${gut ? ':** Stimmt! ' : '?** Nein. '}${text}` });
     // Typische Fehler: Koeffizient vergessen, Index vergessen, zusammengezählt statt malgenommen
     const fehler = new Map();
-    if (k > 1) fehler.set(index, 'Du hast die große Zahl vorne vergessen. ');
+    if (k > 1) fehler.set(index, k === index ? 'Du hast nur eine der beiden Zahlen genommen. ' : 'Du hast die große Zahl vorne vergessen. ');
     if (index > 1 && !fehler.has(k)) fehler.set(k, klammer ? '' : 'Du hast die kleine Zahl vergessen. ');
     if (k > 1 && index > 1 && !fehler.has(k + index)) fehler.set(k + index, 'Malnehmen, nicht zusammenzählen! ');
     fehler.delete(n);
@@ -29,7 +29,7 @@
     bild: 'strandgut',
     aufgabe: 'Zähl die Atome! Rubbel nur, was stimmt.',
     gesucht: 'richtigen Zahlen',
-    tipp: 'Die **große** Zahl vorne zählt ganze Teilchen, die **kleine** Zahl die Atome darin. Nimm beide mal: {3 CO2} hat 3 · 2 = 6 O.',
+    tipp: 'Die **große** Zahl gilt für die ganze Formel, die **kleine** nur für das Atom davor. Nimm beide mal: {3 CO2} hat 3 · 2 = 6 O.',
     plaetze: [[42, 80], [72, 80], [102, 80], [18, 110], [48, 110], [78, 110]],
     radius: 13,
     form: 'eck',

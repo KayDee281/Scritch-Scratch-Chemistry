@@ -54,14 +54,14 @@
     karten: [
       { h: 'Elektronen wohnen auf Stufen', t: 'Elektronen können nicht jede beliebige Energie haben. Sie sitzen auf **Energiestufen** (Schalen) n = 1, 2, 3 … Je größer n, desto **energiereicher** und weiter weg vom Kern. Auf Stufe n passen höchstens **{2n^2}** Elektronen.', bild: B.stufen(),
         frage: 'Wie viele Elektronen passen auf die 3. Stufe?', a: '2 · 3² = 2 · 9 = **18**. Die Reihe lautet 2, 8, 18, 32.' },
-      { h: 'Auffüllen von unten', t: 'Die energieärmsten Plätze werden zuerst besetzt. Bei Natrium mit 11 Elektronen: 2 auf Stufe 1, 8 auf Stufe 2, 1 auf Stufe 3. Kurz: **2 | 8 | 1**.', bild: B.stufen([2, 8, 1]),
+      { h: 'Auffüllen von unten', t: 'Die energieärmsten Plätze werden zuerst besetzt. Bei Natrium mit 11 Elektronen: 2 auf Stufe 1, 8 auf Stufe 2, 1 auf Stufe 3. Kurz: **2 | 8 | 1**.\n**Achtung bei Kalium und Calcium:** Stufe 3 könnte zwar 18 aufnehmen, aber nach 8 kommt erst Stufe 4 dran. Kalium ist **2 | 8 | 8 | 1**.', bild: B.stufen([2, 8, 1]),
         frage: 'Verteile die 17 Elektronen von Chlor im Kopf.', a: '**2 | 8 | 7.** Probe: 2 + 8 + 7 = 17.' },
       { h: 'Valenzelektronen: die wichtigsten', t: 'Elektronen auf der **äußersten** besetzten Stufe heißen **Valenzelektronen**. Sie entscheiden, wie ein Atom reagiert. Und das Periodensystem verrät sie dir:\n**Periode = Zahl der besetzten Stufen**\n**Hauptgruppe = Zahl der Valenzelektronen**',
         frage: 'Schwefel steht in der 3. Periode, VI. Hauptgruppe. Was weißt du sofort?', a: '**3 besetzte Stufen** und **6 Valenzelektronen**, also 2 | 8 | 6. Jetzt ist auch klar, warum eine Gruppe ähnlich reagiert: gleich viele Valenzelektronen. (Ausnahme: Helium hat nur 2.)' },
       { h: 'Warum Feuerwerk bunt ist', t: 'Führt man Wärme zu, springen Elektronen auf eine **höhere Stufe**. Dort bleiben sie nicht. Beim **Zurückfallen** geben sie die Energie als **Licht** ab.', bild: B.stufen(null, true),
         frage: 'Natrium färbt jede Flamme gelb, Kalium violett. Warum hat jedes Element seine eigene Farbe?', a: 'Weil die **Abstände der Stufen** bei jedem Element anders sind. Es kommen nur bestimmte Energieportionen heraus, also nur bestimmte Farben: ein **Linienspektrum**, wie ein Fingerabdruck.' }
     ],
-    merke: ['Stufe n fasst höchstens 2n² Elektronen: 2, 8, 18, 32.', 'Von innen nach außen auffüllen.', 'Periode = besetzte Stufen, Hauptgruppe = Valenzelektronen.', 'Zurückfallende Elektronen geben Licht ab (Flammenfärbung).'],
+    merke: ['Stufe n fasst höchstens 2n² Elektronen: 2, 8, 18, 32.', 'Von innen nach außen auffüllen. Nach 8 auf Stufe 3 folgt erst Stufe 4 (K, Ca).', 'Periode = besetzte Stufen, Hauptgruppe = Valenzelektronen.', 'Zurückfallende Elektronen geben Licht ab (Flammenfärbung).'],
     aufgaben: [
       () => { const e = eins(el.slice(4, 18)), s = RL.stufen(e.Z); return zahlen('Verteile die ' + e.Z + ' Elektronen von **' + e.name + '** auf die Stufen.', s.map((x, i) => ['Stufe ' + (i + 1), x]), 'Stufe 1 fasst 2, Stufe 2 fasst 8. Der Rest kommt nach außen.', e.name + ': ' + s.join(' | ') + '.', { live: v => B.stufen(v.map(x => Math.min(x, 8))) }); },
       () => { const n = RL.zufall(1, 4); return zahlen('Wie viele Elektronen passen höchstens auf Stufe n = ' + n + '?', [['Elektronen', 2 * n * n]], 'Die Formel ist 2n²: erst quadrieren, dann verdoppeln.', '2 · ' + n + '² = ' + 2 * n * n + '.'); },

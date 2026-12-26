@@ -186,24 +186,65 @@ assert.ok(bis(1) < bis(.9) && bis(.9) < bis(.8), 'Wissen lohnt sich');
 
 /* Geschätzt: 28 s je Los (6 Felder anschauen, rubbeln, lesen), 10 s je Teller, 6 s je Freischalten.
    Immer das neueste bezahlbare Los. Durchgespielt = das letzte der 22 Lose ist gespielt. */
+test('Lernstand: Treffer, Fehler, Stufen und Geräte werden gerechnet und gespeichert', () => {
+  const s = {}; let w = spiel(s); const { REGELN: R } = w, f = (gut, offen, n) => ({ ding: { gut, f: n }, offen });
+  const a = R.auswerten([f(true, true, 'a'), f(true, false, 'b'), f(false, true, 'c'), f(false, false, 'd')]);
+  assert.equal(a.punkte, 1); assert.equal(a.verlauf, '100'); assert.deepEqual([...a.falsch], ['b', 'c']); assert.deepEqual([...a.richtig], ['a', 'd']);
+  assert.equal(w.STAND.gelernt('stoffe', 'stoffe', a).length, 0);
+  w = spiel(s); assert.equal(w.STAND.lernstand('stoffe').punkte, 1); assert.deepEqual([...w.STAND.fehler('stoffe')], ['b', 'c']);
+  assert.deepEqual([...w.STAND.gelernt('stoffe', 'stoffe', { punkte: 3, verlauf: '111', falsch: [], richtig: ['b'] })], ['b']); assert.deepEqual([...w.STAND.fehler('stoffe')], ['c']);
+  // Stufen: erst genug Treffer, dann die Bonusaufgabe, auf Stufe 5 ist Schluss
+  let l = w.STAND.lernstand('stoffe'); assert.ok(R.bonusBereit(l)); assert.equal(R.praemie(R.stufe(0), 0), 20); w.STAND.bonusFalsch('stoffe'); assert.equal(R.praemie(R.stufe(0), w.STAND.lernstand('stoffe').versuche), 10);
+  w.STAND.stufeHoch('stoffe'); l = w.STAND.lernstand('stoffe'); assert.equal(l.versuche, 0); assert.ok(!R.bonusBereit(l)); assert.equal(R.fehltBisBonus(l), R.LERNSTUFEN[1] - 4);
+  R.LERNSTUFEN.forEach((n, i) => { assert.ok(R.bonusBereit({ punkte: n, stufe: i + 1 })); assert.ok(!R.bonusBereit({ punkte: n - 1, stufe: i + 1 })); }); assert.ok(!R.bonusBereit({ punkte: 999, stufe: 5 }));
+  assert.equal(w.STAND.gelesen('stoffe'), true); assert.equal(w.STAND.gelesen('stoffe'), false, 'Belohnung nur einmal');
+  assert.equal(R.sicherheit('1110'), null); assert.equal(R.sicherheit('11100'), 60);
+  // Geräte
+  w.STAND.taler(1000); assert.equal(w.STAND.geraet('bot'), undefined); w.STAND.geraetKaufen('bot', R.GERAETE.bot); w.STAND.geraetStellen('bot', false); w.STAND.geraetKaufen('detektor', R.GERAETE.detektor - 200);
+  w = spiel(s); assert.equal(w.STAND.geraet('bot'), 0); assert.equal(w.STAND.stand.ladung, R.DETEKTOR); assert.equal(w.STAND.lernstand('stoffe').stufe, 2); assert.equal(w.STAND.lernstand('stoffe').gelesen, 1);
+  w.STAND.laden(-3); w.STAND.serie(true); w.STAND.serie(true); w = spiel(s); assert.equal(w.STAND.stand.ladung, 0); assert.equal(w.STAND.stand.serie, 2); w.STAND.serie(false); assert.equal(w.STAND.stand.serie, 0);
+  w.RL.themen.forEach((_, i) => { for (let n = 0; n < 9; n++) assert.ok(Number.isInteger(R.serienBonus(n, R.stufe(i)))); });
+  // Kaputte Einträge stören nicht
+  const k = spiel({ 'rubbellabor.v1': '{"taler":5,"lernen":{"stoffe":{"punkte":-3,"stufe":99,"verlauf":"1x0"},"pse":null},"fehler":{"stoffe":"x","pse":[1,"He"]},"geraete":{"bot":"ja"}}' });
+  assert.equal(k.STAND.lernstand('stoffe').punkte, 0); assert.equal(k.STAND.lernstand('stoffe').stufe, 5); assert.equal(k.STAND.lernstand('stoffe').verlauf, '10'); assert.equal(k.STAND.fehler('stoffe').length, 0); assert.deepEqual([...k.STAND.fehler('pse')], ['He']);
+});
+
+test('Eigene Fehler kommen wieder dran, aber erst nach zwei anderen Losen', () => {
+  for (const id of ['stoffe', 'symbole', 'isotope', 'ionen']) for (let lauf = 0; lauf < 25; lauf++) {
+    const w = spiel(), art = w.LOSE[id], v = (art.varianten || [art])[0], ding = v.dinge[lauf % v.dinge.length];
+    const eins = () => { const l = w.REGELN.neuesLos(id, art, w.STAND); return l; };
+    // Feld zeigen, falsch machen, dann weiterspielen, bis es wiederkommt
+    let l; do l = eins(); while (!v.dinge.includes(l.dinge[0]) || !l.dinge.some(d => d.f === ding.f)); w.STAND.gelernt(id, l.merk, { punkte: 0, verlauf: '0', falsch: [ding.f], richtig: [] });
+    // Dasselbe Wort kann bei einer anderen Frage (Variante) vorkommen, das zählt nicht
+    const merk = l.merk, da = () => l.merk === merk && l.dinge.some(d => d.f === ding.f);
+    let n = 0; do { l = eins(); n++; assert.equal(new Set(l.dinge.map(d => d.f)).size, art.plaetze.length); assert.ok(l.dinge.some(d => d.gut)); } while (!da() && n < 40);
+    assert.ok(n >= 3, id + ': zu früh, nach ' + n); assert.ok(n <= (art.varianten ? 12 : 8), id + ': zu spät, nach ' + n);
+  }
+});
+
 test('Spieldauer: Wer gut aufpasst, spielt das ganze Spiel in etwa 30 Minuten durch', () => {
   const { REGELN: R } = spiel(), letztes = R.WERTE.length - 1; // ein Wert je Thema, das prüft tests/browser.js
-  const dauer = p => {
-    let taler = 0, sek = 0, k = 0;
+  const lose = R.WERTE.map(() => 0);
+  // lesen: 40 s je Thema und das erste Los geschenkt. Bonusaufgabe: 25 s und die Prämie.
+  const dauer = (p, lesen) => {
+    let taler = lesen ? R.stufe(0).preis : 0, sek = lesen ? 40 : 0, k = 0; const lern = R.WERTE.map(() => ({ punkte: 0, stufe: 1, versuche: 0 }));
     for (;;) {
-      if (k < letztes && taler >= R.stufe(k + 1).frei) { taler -= R.stufe(++k).frei; sek += 6; continue; }
+      if (k < letztes && lern[k].stufe >= R.FREI_AB && taler >= R.stufe(k + 1).frei) { taler -= R.stufe(++k).frei; sek += 6; if (lesen) { taler += R.stufe(k).preis; sek += 40; } continue; }
       let j = k; while (j >= 0 && taler < R.stufe(j).preis) j--;
       if (j < 0) { taler += R.TELLER; sek += 10; continue; }
       const s = R.stufe(j), gut = R.anzahlRichtig(6), f = Array.from({ length: 6 }, (_, i) => ({ ding: { gut: i < gut } }));
       f.forEach(x => { x.offen = (Math.random() < p) === x.ding.gut; });
       taler = Math.max(0, taler - s.preis + f.reduce((a, x) => a + (x.offen ? R.punkte(x.ding, s) : 0), 0) + R.abrechnen(f, s).extra); sek += 28;
+      lose[j]++; const l = lern[j]; l.punkte += R.auswerten(f).punkte;
+      while (R.bonusBereit(l)) { sek += 25; if (Math.random() < p) { taler += R.praemie(s, l.versuche); l.stufe++; l.versuche = 0; } else l.versuche++; }
       if (j === letztes) return sek / 60;
     }
   };
-  const mitte = p => Array.from({ length: 400 }, () => dauer(p)).sort((a, b) => a - b)[200];
-  const [alles, gut, neun] = [1, .95, .9].map(mitte);
-  console.log('Spieldauer in Minuten: 100 % → ' + alles.toFixed(0) + ', 95 % → ' + gut.toFixed(0) + ', 90 % → ' + neun.toFixed(0));
-  assert.ok(alles >= 14 && gut <= 30 && neun >= 25 && neun <= 40, [alles, gut, neun].join(' '));
+  const mitte = (p, lesen) => Array.from({ length: 400 }, () => dauer(p, lesen)).sort((a, b) => a - b)[200];
+  const [alles, gut, neun] = [1, .95, .9].map(p => mitte(p)), acht = mitte(.8), lesen = mitte(.95, true);
+  console.log('Spieldauer in Minuten: 100 % → ' + alles.toFixed(0) + ', 95 % → ' + gut.toFixed(0) + ', 90 % → ' + neun.toFixed(0) + ', 80 % → ' + acht.toFixed(0) + ', 95 % mit allen Erklärungen → ' + lesen.toFixed(0));
+  assert.ok(alles >= 25 && gut <= 36 && neun <= 40 && acht <= 50 && lesen <= 52, [alles, gut, neun, acht, lesen].join(' '));
+  assert.ok(lose.slice(0, -1).every(n => n >= 2000 * 1.5), 'jedes Thema bekommt im Schnitt mindestens anderthalb Lose');
 });
 
 test('Kaufen, Freischalten, Pfand und Teller werden gespeichert', () => {

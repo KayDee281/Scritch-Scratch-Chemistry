@@ -11,9 +11,10 @@
     'Na + S -> Na2S', 'HgO -> Hg + O2', 'H2O2 -> H2O + O2', 'Mg + HCl -> MgCl2 + H2', 'CH4 + O2 -> CO2 + H2O', 'CH4 + O2 -> CO2 + 2 H2O'];
   // Atome einer Seite zählen
   const zaehlen = seite => { const z = {}; seite.split(' + ').forEach(t => { const [, k, f] = /^(\d*)\s*(.+)$/.exec(t.trim()), a = RL.atome(f); for (const e in a) z[e] = (z[e] || 0) + a[e] * (Number(k) || 1); }); return z; };
+  const nackt = g => g.replace(/(^|[+>] )\d+ /g, '$1'), LOESUNG = Object.fromEntries(RICHTIG.map(g => [nackt(g), g]));
   const ding = gut => g => {
     const [links, rechts] = g.split(' -> '), a = zaehlen(links), b = zaehlen(rechts), schief = Object.keys(a).filter(e => a[e] !== b[e]);
-    const text = schief.length ? `Links ${schief.map(e => a[e] + ' ' + e).join(' und ')}, rechts ${schief.map(e => b[e] + ' ' + e).join(' und ')}. Nicht ausgeglichen!`
+    const text = schief.length ? `Links ${schief.map(e => a[e] + ' ' + e).join(' und ')}, rechts ${schief.map(e => b[e] + ' ' + e).join(' und ')}. Richtig: {${LOESUNG[nackt(g)]}}`
       : `Links und rechts gleich viele: ${Object.keys(a).map(e => a[e] + ' ' + e).join(', ').replace(/, ([^,]*)$/, ' und $1')}.`;
     return { f: g, schild: RL.formel(links) + RL.formel('-> ' + rechts), klasse: 'mitte zeilen' + (rechts.length > 9 ? ' eng' : ''), gut, text: `**{${g}}${gut ? ':** Stimmt! ' : '?** Nein. '}${text}` };
   };

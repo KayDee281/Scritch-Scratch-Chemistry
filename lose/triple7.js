@@ -11,9 +11,15 @@
       n: `Oben minus unten: ${A} − ${Z} = ${N} Neutronen.`,
       e: `Neutral: gleich viele e⁻ wie p⁺, also ${Z}.`
     };
+    // Bei Fehlern: Was ist das für eine Zahl, und wie geht es richtig?
+    const irrtum = {
+      p: z => (z === A ? `${A} steht oben, das sind p⁺ und n zusammen. ` : `${N} sind die Neutronen (${A} − ${Z}). `) + `Protonen stehen unten: ${Z}.`,
+      n: z => (z === A ? `${A} sind p⁺ und n zusammen. Zieh die Protonen ab: ` : `${Z} sind die Protonen. Neutronen: `) + `${A} − ${Z} = ${N}.`,
+      e: z => (z === A ? `${A} steht oben, das sind p⁺ und n. ` : `${N} sind die Neutronen. `) + `Neutral heißt: gleich viele e⁻ wie p⁺, also ${Z}.`
+    };
     const d = (t, zahl) => {
       const gut = zahl === wert[t], [kurz, lang] = TEILCHEN[t];
-      return { f: `${s}-${A} ${zahl}${t}`, symbol: `<span class="nuklid"><i>${A}</i><i>${Z}</i></span>${s}`, name: `${zahl} ${kurz}`, klasse: 'gross', gut, text: `**${s}-${A}, ${zahl} ${zahl === 1 ? lang.slice(0, -2) : lang}${gut ? ':** Stimmt! ' : '?** Nein. '}${grund[t]}` };
+      return { f: `${s}-${A} ${zahl}${t}`, symbol: `<span class="nuklid"><i>${A}</i><i>${Z}</i></span>${s}`, name: `${zahl} ${kurz}`, klasse: 'gross', gut, text: `**${s}-${A}, ${zahl} ${zahl === 1 ? lang.slice(0, -2) : lang}${gut ? ':** Stimmt! ' : '?** Nein. '}${gut ? grund[t] : irrtum[t](zahl)}` };
     };
     // Falsche Zahlen sind immer echte Verwechslungen: Massenzahl statt Anzahl, Neutronen statt Protonen
     return ['p', 'n', 'e'].flatMap(t => [d(t, wert[t]), ...[...new Set([A, t === 'n' ? Z : N])].filter(z => z !== wert[t] && z > 0).map(z => d(t, z))]);

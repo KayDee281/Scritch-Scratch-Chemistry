@@ -55,7 +55,7 @@
 
   // Plätze der wartenden Lose: Mitte in Anteilen des Tisches, Drehung in Grad
   const SEITLICH = [[.1, .3, -9], [.89, .56, 8], [.12, .74, 6], [.88, .84, -7], [.2, .52, 13], [.8, .7, -12]];
-  const OBEN = [[.13, .15, -8], [.37, .13, 6], [.61, .17, -5], [.09, .6, 10], [.91, .55, -9], [.09, .84, -6]];
+  const OBEN = [[.38, .13, -7], [.62, .16, 6], [.09, .48, 8], [.91, .5, -9], [.09, .78, -6], [.91, .8, 7]];
 
   // Großes Los in die Mitte, die anderen klein drumherum
   function anordnen() {
@@ -109,11 +109,15 @@
     const fehlt = m => 'Dir fehlen noch <b>' + zahl(m - taler) + ' Taler</b>.';
     if (s.frei && !STAND.istFrei(id)) {
       const kopf = '<h2>' + art.titel + '</h2><p>Freischalten kostet einmal <b>' + zahl(s.frei) + ' Taler</b>. Danach kostet jedes Los ' + zahl(s.preis) + ' Taler, und ein richtiges Feld bringt ' + zahl(s.richtig) + '.</p>';
+      const davor = RL.themen[RL.themen.findIndex(t => t.id === id) - 1].id, l = STAND.lernstand(davor), name = '<b>' + LOSE[davor].titel + '</b>';
+      if (l.stufe < REGELN.FREI_AB) {
+        const bereit = REGELN.bonusBereit(l), n = REGELN.fehltBisBonus(l), tun = bereit ? 'Löse dafür zuerst die Bonusaufgabe zu ' + name + '.' : 'Bring dafür zuerst ' + name + ' auf Stufe ' + REGELN.FREI_AB + '. Dir ' + (n === 1 ? 'fehlt noch 1 Treffer' : 'fehlen noch ' + n + ' Treffer') + ', dann kommt eine Bonusaufgabe.';
+        const los1 = stufeVon(davor).preis <= taler ? kaufKnopf(davor, LOSE[davor].titel) : sonst;
+        return melden(tun, kopf + '<p>' + tun + '</p>', [stapel.length ? weiter() : !STAND.istFrei(davor) && stufeVon(davor).frei ? sonst : bereit ? ['Bonusaufgabe', () => RL.bonusaufgabe(davor, () => waehlen(id))] : los1]);
+      }
       if (taler < s.frei) return melden('<b>' + art.titel + '</b> freischalten kostet ' + zahl(s.frei) + ' Taler. ' + fehlt(s.frei), kopf + '<p>' + fehlt(s.frei) + '</p>', [sonst]);
       return melden('Mach erst dieses Los fertig, dann kannst du <b>' + art.titel + '</b> freischalten.', kopf, [['Freischalten', () => {
-        STAND.freischalten(id, s.frei);
-        const reicht = STAND.stand.taler >= s.preis;
-        notiz('<h2>' + art.titel + ' ist frei!</h2>' + (reicht ? '' : '<p>Für das erste Los brauchst du noch ' + zahl(s.preis - STAND.stand.taler) + ' Taler.</p>'), [reicht ? kaufKnopf(id, 'Los kaufen') : stapel.length ? weiter() : spuelen]);
+        STAND.freischalten(id, s.frei); RL.ton('stufe'); freiZettel(id);
       }]]);
     }
     if (stapel.length + n > HOECHSTENS) return melden('Der Tisch ist voll. Mehr als ' + HOECHSTENS + ' Lose passen nicht drauf.', '<h2>Der Tisch ist voll</h2><p>Mehr als ' + HOECHSTENS + ' Lose passen nicht drauf.</p>', [sonst]);
@@ -122,9 +126,18 @@
     if (los) anordnen(); else aktivieren(stapel[stapel.length - n]);
   }
 
+  // Neues Los ist frei: zuerst die Erklärung anbieten, dann kaufen
+  function freiZettel(id) {
+    const s = stufeVon(id), fehlt = s.preis - STAND.stand.taler, neu = !STAND.lernstand(id).gelesen, thema = RL.themen.find(t => t.id === id);
+    const kauf = fehlt > 0 ? stapel.length ? weiter() : spuelen : kaufKnopf(id, 'Los kaufen');
+    notiz('<h2>' + LOSE[id].titel + ' ist frei!</h2><p>Thema: <b>' + thema.titel + '</b></p>'
+      + (neu ? '<p>Lies erst die kurze Erklärung. Dafür bekommst du <b>' + zahl(s.preis) + ' Taler</b>, also dein erstes Los geschenkt.</p>' : fehlt > 0 ? '<p>Für ein Los brauchst du noch ' + zahl(fehlt) + ' Taler.</p>' : ''),
+      neu ? [['Erklärung lesen', () => RL.erklaeren(id, () => freiZettel(id))], [kauf[0], kauf[1], 'leise']] : [kauf]);
+  }
+
   function auflegen(id, stufe) {
     const art = LOSE[id];
-    const { v, dinge } = REGELN.neuesLos(id, art, STAND);
+    const { v, dinge, merk } = REGELN.neuesLos(id, art, STAND);
     const felder = art.plaetze.map(([x, y], i) => ({ x, y, ding: dinge[i], offen: false, voll: 0, weg: 0 }));
 
     const wurzel = el('div', 'rubbellos'); wurzel.tabIndex = 0;
@@ -141,7 +154,7 @@
     wurzel.append(folie, text, muenze);
     tisch.append(wurzel);
 
-    const l = { id, art, v, stufe, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, benutzt: false, mx: 60, my: 95 };
+    const l = { id, art, v, merk, stufe, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, benutzt: false, mx: 60, my: 95 };
     felder.forEach((f, i) => {
       const [x0, y0, x1, y1] = kasten(art, i).map(Math.floor);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++)
@@ -149,7 +162,16 @@
     });
     l.farben = folieFarben(l);
     text.innerHTML = 'Rubbel ein Feld <b>an</b> und schau, was drunter ist. Richtig? Ganz frei rubbeln! Falsch? Stehen lassen.';
+    if (STAND.geraet('bot')) anrubbeln(l);
     stapel.push(l); folieZeichnen(l);
+  }
+
+  // Rubbelbot: macht jedes Feld in der Mitte so weit frei, dass man es lesen kann, aber nie so weit, dass es zählt
+  function anrubbeln({ maske, felder, art }) {
+    felder.forEach((f, i) => {
+      const punkte = []; maske.forEach((m, k) => { if (m === i + 1) punkte.push([k, abstand(art, i, k % B + .5, Math.floor(k / B) + .5) + Math.random() * 1.6]); });
+      punkte.sort((a, b) => a[1] - b[1]).slice(0, Math.floor(f.voll * .5)).forEach(([k]) => { maske[k] = 0; f.weg++; });
+    });
   }
 
   // Farben der Folie, einmal je Los: silbern oder vom Los selbst gezeichnet
@@ -186,6 +208,7 @@
       }
     }
     if (!etwas) return;
+    RL.ton('kratz');
     if (!los.benutzt) { los.benutzt = true; STAND.pfandWeg(los.stufe.preis); }
     felder.forEach((f, i) => { if (!f.offen && REGELN.istFrei(f.weg, f.voll, STAND.stand.kraft)) aufdecken(f, i + 1); });
     if (los) { folieZeichnen(); anstossen(); }
@@ -200,7 +223,7 @@
     f.offen = true;
     for (let i = 0; i < los.maske.length; i++) if (los.maske[i] === nr) los.maske[i] = 0;
     const gut = f.ding.gut, plus = REGELN.punkte(f.ding, los.stufe);
-    buchen(los, plus);
+    buchen(los, plus); RL.ton(gut ? 'gut' : 'schlecht');
     const flug = el('div', 'flug ' + (gut ? 'gut' : 'schlecht'), mitZeichen(plus));
     flug.style.setProperty('--x', f.x); flug.style.setProperty('--y', f.y);
     los.wurzel.append(flug); setTimeout(() => flug.remove(), 1800);
@@ -297,7 +320,15 @@
     const gross = l === los, z = eimer.getBoundingClientRect();
     const { verpasst, perfekt, art, extra } = REGELN.abrechnen(l.felder, l.stufe);
     if (extra) buchen(l, extra);
-    if (!l.benutzt) STAND.pfandWeg(l.stufe.preis);
+    RL.ton('muell');
+    // Lernen: Treffer, Fehler, Serie. Ein Los, das niemand angerubbelt hat, zählt nicht.
+    let gelernt = [], serie = 0; const vorher = REGELN.bonusBereit(STAND.lernstand(l.id));
+    if (l.benutzt) {
+      gelernt = STAND.gelernt(l.id, l.merk, REGELN.auswerten(l.felder)); STAND.serie(perfekt);
+      if (perfekt && STAND.geraet('serie')) { serie = REGELN.serienBonus(STAND.stand.serie, l.stufe); buchen(l, serie); }
+      if (perfekt && STAND.geraet('detektor') && STAND.stand.ladung < REGELN.DETEKTOR) STAND.laden(1);
+    } else STAND.pfandWeg(l.stufe.preis);
+    const stand = STAND.lernstand(l.id), bereit = REGELN.bonusBereit(stand), fehlt = REGELN.fehltBisBonus(stand);
     stapel.splice(stapel.indexOf(l), 1);
     if (!stapel.length) schuld = 0;
     zug = null; l.wurzel.classList.add('fliegt');
@@ -305,7 +336,7 @@
     deckel(2); setTimeout(() => { l.wurzel.remove(); deckel(0); }, 620);
     const rekord = STAND.losFertig(l.gewinn);
     const jackpot = art === 'jackpot' && perfekt; // Gewinn ist schon gebucht, jetzt wird gefeiert
-    if (!gross) { if (los) hinweis('Ein Los liegt im Müll.'); if (jackpot) RL.jackpot(extra); return; }
+    if (!gross) { if (los) hinweis(bereit && !vorher ? 'Ein Los liegt im Müll. Im <b>Lernheft</b> wartet eine Bonusaufgabe!' : 'Ein Los liegt im Müll.'); if (jackpot) RL.jackpot(extra); return; }
 
     los = null; tasten.clear(); eimer.disabled = true;
     const titel = perfekt ? { niete: 'Niete!', glueck: 'Glückslos!', jackpot: 'Super Jackpot!', normal: 'Perfekt!' }[art] : verpasst.length ? 'Da war noch was!' : 'Geschafft!';
@@ -313,13 +344,22 @@
     if (frei >= 1) knoepfe.push(kaufKnopf(l.id, 'Neues Los'));
     if (frei >= 3 && !stapel.length) knoepfe.push(kaufKnopf(l.id, '3 Lose', 3));
     if (!knoepfe.length) knoepfe.push(spuelen);
+    if (bereit) knoepfe.unshift(['Bonusaufgabe', () => RL.bonusaufgabe(l.id, () => {
+      if (!zettel) return RL.weiterspielen();
+      const k = [...zettel.querySelectorAll('.knopf')], p = zettel.querySelector('.lernen');
+      if (!REGELN.bonusBereit(STAND.lernstand(l.id))) { k[0].remove(); k.shift(); if (p) p.remove(); }
+      if (k[0]) k[0].focus({ preventScroll: true });
+    })]);
     notiz('<h2>' + titel + '</h2>'
       + '<p class="summe">' + (l.gewinn ? mitZeichen(l.gewinn) : '0') + ' Taler</p><p class="rekord">Das Los hat ' + zahl(preis) + ' gekostet.</p>'
       + (perfekt && art === 'niete' ? '<p>Hier war nur ein Treffer drin. Den hast du gefunden, mehr ging nicht!</p>' : '')
       + (jackpot ? '<p>Alle Felder waren richtig, und du hast jedes gefunden. Dafür gibt es ' + zahl(extra) + ' Taler extra!</p>' : extra ? '<p>Alle ' + l.v.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + zahl(extra) + ' Taler extra.</p>' : '')
+      + (serie ? '<p>Serie: ' + STAND.stand.serie + (STAND.stand.serie === 1 ? ' fehlerfreies Los.' : ' fehlerfreie Lose in Folge.') + ' Dafür noch ' + zahl(serie) + ' Taler.</p>' : '')
+      + (gelernt.length ? '<p>' + (gelernt.length === 1 ? 'Einen alten Fehler' : gelernt.length + ' alte Fehler') + ' hast du diesmal richtig gemacht. Stark!</p>' : '')
       + (art === 'jackpot' && !jackpot ? '<p>Schade, hier waren <b>alle</b> Felder richtig. Das wäre der Super Jackpot gewesen!</p>' : '')
       + (verpasst.length ? '<p>Übersehen:</p><ul>' + verpasst.map(f => '<li>' + RL.fmt(f.ding.text) + '</li>').join('') + '</ul>' : '')
       + (schuld ? '<p>' + zahl(schuld) + ' Taler Minus konntest du nicht bezahlen. Sie werden mit den nächsten Treffern verrechnet.</p>' : '')
+      + (bereit ? '<p class="lernen">Eine <b>Bonusaufgabe</b> wartet auf dich: Löse sie und steig auf Stufe ' + (stand.stufe + 1) + '!</p>' : fehlt && l.benutzt ? '<p class="rekord">Noch ' + fehlt + ' Treffer bis zur Bonusaufgabe</p>' : '')
       + '<p class="rekord">' + (rekord ? 'Neuer Rekord für ein Los!' : 'Bestes Los: ' + zahl(STAND.stand.bestesLos) + ' Taler') + '</p>', knoepfe);
     if (jackpot) RL.jackpot(extra, () => { const k = zettel && zettel.querySelector('button'); if (k) k.focus({ preventScroll: true }); });
   }
@@ -355,15 +395,19 @@
   document.querySelector('.d-telefon').addEventListener('click', anrufen);
   eimer.addEventListener('click', () => wegwerfen());
   eimer.disabled = true;
+  // Nach dem Schließen von Heft oder Gerät geht die Tastatur da weiter, wo man war
+  RL.nachBlatt = () => () => { const k = zettel && zettel.querySelector('button'); if (k) k.focus({ preventScroll: true }); else if (los) los.wurzel.focus({ preventScroll: true }); else if (RL.teller.aktiv()) RL.teller.start(); else if (document.activeElement) document.activeElement.blur(); };
   RL.begruessung = () => {
+    const erstes = RL.themen[0].id;
     if (STAND.stand.taler >= REGELN.stufe(0).preis) notiz('<h1>Scritch Scratch Chemistry</h1><p>Tippe auf ein Los, um es zu kaufen. Tippst du öfter, liegen mehrere auf dem Tisch.</p>');
-    else notiz('<h1>Scritch Scratch Chemistry</h1><p>Deine Kasse ist leer. Wasch ein paar Teller, dann kannst du dir ein Los kaufen.</p>', [spuelen]);
+    else notiz('<h1>Scritch Scratch Chemistry</h1><p>Deine Kasse ist leer. ' + (STAND.lernstand(erstes).gelesen ? 'Wasch ein paar Teller, dann kannst du dir ein Los kaufen.</p>' : 'Lies die erste Erklärung, dafür gibt es das erste Los geschenkt. Oder wasch ein paar Teller.</p>'),
+      STAND.lernstand(erstes).gelesen ? [spuelen] : [['Erste Erklärung lesen', () => RL.erklaeren(erstes, RL.begruessung)], [...spuelen, 'leise']]);
   };
   // Zettel zu: zurück zum großen Los, zum nächsten oder zur Begrüßung
   RL.weiterspielen = () => { if (los) los.wurzel.focus({ preventScroll: true }); else if (stapel.length) aktivieren(stapel[0]); else RL.begruessung(); };
   RL.notiz = notiz; RL.notizWeg = notizWeg;
   RL.losWaehlen = waehlen;
-  RL.grossesLos = () => los; RL.hinweis = hinweis; // für die Tests
+  RL.grossesLos = () => los; RL.hinweis = hinweis; // für Geräte und Tests
   RL.tellerWaehlen = () => {
     if (stapel.length) melden('Erst die Lose auf dem Tisch fertig rubbeln oder in den <b>Mülleimer</b> werfen, dann geht’s ans Spülen.', '<h2>Der Tisch ist belegt</h2><p>Erst die Lose fertig rubbeln, dann geht’s ans Spülen.</p>', stapel.length ? [weiter()] : []);
     else spuelen[1]();

@@ -3,17 +3,17 @@
   'use strict';
   window.LOSE = window.LOSE || {};
 
-  const richtig = grund => ([s, name, alt]) => ({ f: s + '=' + name, symbol: s, name, gut: true, text: `**${s} = ${name}:** Stimmt! ${grund(alt)}` });
+  const richtig = grund => ([s, name, alt]) => ({ f: s + '=' + name, symbol: s, name, gut: true, text: `**${s} = ${name}:** Stimmt! ${grund(alt)}${RL.fakt[s]}` });
   const ausName = [
     ['Li', 'Lithium'], ['Be', 'Beryllium'], ['B', 'Bor'], ['F', 'Fluor'], ['Ne', 'Neon'], ['He', 'Helium'], ['Na', 'Natrium'], ['Mg', 'Magnesium'],
     ['Al', 'Aluminium'], ['Si', 'Silicium'], ['P', 'Phosphor'], ['S', 'Schwefel'], ['Cl', 'Chlor'], ['Ar', 'Argon'], ['K', 'Kalium'], ['Ca', 'Calcium'],
     ['Ti', 'Titan'], ['Co', 'Cobalt'], ['Ni', 'Nickel'], ['Zn', 'Zink'], ['Br', 'Brom'], ['I', 'Iod']
-  ].map(richtig(() => 'Die Buchstaben stecken im Namen.'));
+  ].map(richtig(() => ''));
   const ausAlt = [
     ['H', 'Wasserstoff', 'hydrogenium'], ['C', 'Kohlenstoff', 'carboneum'], ['N', 'Stickstoff', 'nitrogenium'], ['O', 'Sauerstoff', 'oxygenium'],
     ['Fe', 'Eisen', 'ferrum'], ['Cu', 'Kupfer', 'cuprum'], ['Ag', 'Silber', 'argentum'], ['Au', 'Gold', 'aurum'], ['Pb', 'Blei', 'plumbum'],
     ['Sn', 'Zinn', 'stannum'], ['Hg', 'Quecksilber', 'hydrargyrum']
-  ].map(richtig(alt => `Es kommt vom alten Namen ${alt}.`));
+  ].map(richtig(alt => `Alter Name: ${alt}. `));
 
   const falsch = [
     ['K', 'Kupfer', 'K ist Kalium. Kupfer ist Cu (cuprum).'],

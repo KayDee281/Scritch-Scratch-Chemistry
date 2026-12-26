@@ -9,11 +9,11 @@
   const NICHT = [['He', 'Helium', 'Edelgas'], ['Ne', 'Neon', 'Edelgas'], ['Ar', 'Argon', 'Edelgas'], ['Kr', 'Krypton', 'Edelgas'], ['Xe', 'Xenon', 'Edelgas'], ['Rn', 'Radon', 'Edelgas'], ['F', 'Fluor', 'Halogen'], ['Cl', 'Chlor', 'Halogen'], ['Br', 'Brom', 'Halogen'], ['I', 'Iod', 'Halogen'],
     ['C', 'Kohlenstoff'], ['N', 'Stickstoff'], ['O', 'Sauerstoff'], ['P', 'Phosphor'], ['S', 'Schwefel'], ['Se', 'Selen']];
   const TRENNEN = { Wasserstoff: 'Wasser-<br>stoff', Kohlenstoff: 'Kohlen-<br>stoff', Stickstoff: 'Stick-<br>stoff', Sauerstoff: 'Sauer-<br>stoff', Quecksilber: 'Queck-<br>silber' };
-  const ding = (gut, text) => ([s, name, extra]) => ({ f: s, symbol: s, name: TRENNEN[name] || name, klasse: TRENNEN[name] ? 'klein lang' : 'klein', gut, text: `**${name} (${s}):** ${text(extra)}` });
-  const metalle = LINKS.map(ding(true, () => 'steht links im Periodensystem. Metall!'))
-    .concat(MITTE.map(ding(true, () => 'glänzt und leitet Strom. Metall!')))
-    .concat(NICHT.map(ding(false, x => (x ? 'ein ' + x + ', ' : '') + 'steht rechts oben. Kein Metall.')))
-    .concat([{ f: 'H', symbol: 'H', name: TRENNEN.Wasserstoff, klasse: 'klein lang', gut: false, text: '**Wasserstoff (H):** steht zwar links, ist aber die Ausnahme: ein Nichtmetall.' }]);
+  const ding = (gut, text) => ([s, name, extra]) => ({ f: s, symbol: s, name: TRENNEN[name] || name, klasse: TRENNEN[name] ? 'klein lang' : 'klein', gut, text: `**${name} (${s}):** ${text(s, extra)}` });
+  const metalle = LINKS.map(ding(true, s => 'Metall! Steht links im Periodensystem. ' + RL.fakt[s]))
+    .concat(MITTE.map(ding(true, s => 'Metall! Glänzt und leitet Strom. ' + RL.fakt[s])))
+    .concat(NICHT.map(ding(false, (s, x) => 'Kein Metall. ' + (x === 'Edelgas' ? 'Ein Edelgas, steht ganz rechts. ' : x === 'Halogen' ? 'Ein Halogen, steht weit rechts. ' : 'Steht rechts. ') + (s === 'C' ? 'Graphit leitet Strom, ist aber trotzdem keins.' : RL.fakt[s]))))
+    .concat([{ f: 'H', symbol: 'H', name: TRENNEN.Wasserstoff, klasse: 'klein lang', gut: false, text: '**Wasserstoff (H):** Kein Metall. Steht zwar links, ist aber die Ausnahme: ein Gas und ein Nichtmetall.' }]);
 
   LOSE.pse = {
     titel: 'Glückskatze',

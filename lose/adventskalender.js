@@ -21,7 +21,7 @@
     f: `${unter}${e} ${kaestchen.join('|')}`, schild: unter + '<sup>' + e + '</sup>', klasse: 'unten', kaestchen, male, gut,
     text: `**${unter}${HOCH[e]} ${kaestchen.map(k => ZEICHEN[k]).join('')}${gut ? ':** Stimmt! ' : '?** Nein. '}${text}`
   });
-  const PAAR = 'Zwei Pfeile in einem Kästchen zeigen immer in verschiedene Richtungen.', EINZELN = 'Erst kommt in jedes Kästchen ein Pfeil, dann wird gepaart.', GLEICH = 'Einzelne Pfeile zeigen alle in dieselbe Richtung.';
+  const PAAR = 'Zwei Pfeile im selben Kästchen zeigen in verschiedene Richtungen (Pauli).', EINZELN = 'Erst kommt in jedes Kästchen ein Pfeil, dann wird gepaart (Hund).', GLEICH = 'Einzelne Pfeile zeigen alle in dieselbe Richtung (Hund).';
   const anzahl = (ist, soll) => `Hier ${ist === 1 ? 'ist' : 'sind'} ${ist} ${ist === 1 ? 'Pfeil' : 'Pfeile'}, die kleine Zahl sagt ${soll}.`;
   const s = ['1s', '2s', '3s', '4s'].flatMap(u => [
     ding(u, 1, ['u'], true, 'Ein Elektron, ein Pfeil.'), ding(u, 2, ['ud'], true, 'Zwei Elektronen als Paar, der Spin ist verschieden.'),

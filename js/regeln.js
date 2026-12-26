@@ -9,6 +9,20 @@ window.REGELN = (function () {
   const muenzRadius = stufe => 5 + stufe * .8;
   const TELLER = 3; // Lohn für einen sauberen Teller
 
+  /* Lernstufen je Thema, 1 bis 5. Für jede Stufe braucht man so viele Treffer (richtig freigerubbelte Felder, zusammengezählt)
+     und muss dann eine Bonusaufgabe lösen. Beim ersten Versuch gibt es die volle Prämie, danach die halbe. */
+  const LERNSTUFEN = [4, 9, 15, 22], HOECHSTE = LERNSTUFEN.length + 1;
+  // Ein neues Los gibt es erst, wenn das vorige diese Stufe hat. So überspringt niemand ein Thema.
+  const FREI_AB = 2;
+  const bonusBereit = l => l.stufe < HOECHSTE && l.punkte >= LERNSTUFEN[l.stufe - 1];
+  const fehltBisBonus = l => l.stufe < HOECHSTE ? Math.max(0, LERNSTUFEN[l.stufe - 1] - l.punkte) : 0;
+  const praemie = (s, versuche) => s.richtig * (versuche ? 2 : 4);
+
+  // Geräte: einmal kaufen. serie: je fehlerfreiem Los in Folge ein Fünftel eines Feldes extra, höchstens fünfmal. detektor: lädt mit fehlerfreien Losen.
+  const GERAETE = { pse: 30, baukasten: 60, radio: 80, bot: 200, brenner: 120, serie: 400, detektor: 900 };
+  const DETEKTOR = 3, AUFTRAG = 10; // Lose je Ladung, Lohn für einen gelösten Auftrag
+  const serienBonus = (serie, s) => s.richtig / 5 * Math.min(5, serie);
+
   // Super Jackpot: selten sind alle Felder eines Loses richtig. wert: Vielfaches eines richtigen Feldes
   const JACKPOT = { anteil: .03, wert: 10 };
 
@@ -53,9 +67,15 @@ window.REGELN = (function () {
   }
 
   // Mindestens ein richtiges Feld, in zufälliger Reihenfolge. Geschützt sind die Dinge der letzten zwei Lose.
-  function zusammenstellen(dinge, reihe, felder, glueck) {
+  // fehler: was zuletzt falsch war. Davon kommt ein Feld wieder dran, sobald zwei andere Lose dazwischen lagen.
+  function zusammenstellen(dinge, reihe, felder, glueck, fehler = []) {
     const gut = dinge.filter(d => d.gut), n = Math.min(anzahlRichtig(felder, glueck), gut.length);
-    return RL.mischen(ziehen(gut, n, reihe, 2 * felder).concat(ziehen(dinge.filter(d => !d.gut), felder - n, reihe, 2 * (felder - 1))));
+    const letzte = reihe.slice(-2 * felder), name = fehler.find(f => !letzte.includes(f)), alt = dinge.find(d => d.f === name);
+    const holen = (vorrat, anzahl, schutz) => {
+      const w = alt && anzahl && vorrat.includes(alt) ? [alt] : [];
+      return w.concat(ziehen(vorrat.filter(d => d !== w[0]), anzahl - w.length, reihe, schutz));
+    };
+    return RL.mischen(holen(gut, n, 2 * felder).concat(holen(dinge.filter(d => !d.gut), felder - n, 2 * (felder - 1))));
   }
 
   /* Inhalt für ein neues Los. Ein Los hat eine feste Aufgabe oder mehrere varianten, die sich abwechseln.
@@ -63,12 +83,13 @@ window.REGELN = (function () {
   function neuesLos(id, art, stand) {
     let v = art, merk = id;
     if (art.varianten) {
-      const [w] = ziehen(art.varianten.map((_, i) => ({ f: String(i) })), 1, stand.gesehen(id + '#'));
+      const reihe = stand.gesehen(id + '#'), mitFehler = art.varianten.findIndex((_, i) => stand.fehler(id + '#' + i).length && !reihe.slice(-2).includes(String(i)));
+      const [w] = mitFehler >= 0 ? [{ f: String(mitFehler) }] : ziehen(art.varianten.map((_, i) => ({ f: String(i) })), 1, reihe);
       stand.merken(id + '#', [w.f]); v = art.varianten[w.f]; merk = id + '#' + w.f;
     }
-    const dinge = zusammenstellen(v.dinge, stand.gesehen(merk), art.plaetze.length, stand.stand.glueck);
+    const dinge = zusammenstellen(v.dinge, stand.gesehen(merk), art.plaetze.length, stand.stand.glueck, stand.fehler(merk));
     stand.merken(merk, dinge.map(d => d.f));
-    return { v, dinge };
+    return { v, dinge, merk };
   }
 
   const istFrei = (weg, voll, kraft = 0) => weg / voll >= GANZ - kraft * .04;
@@ -113,5 +134,14 @@ window.REGELN = (function () {
     return [x - b, y - h, x + b, y + h];
   }
 
-  return { JACKPOT, abstand, kasten, TELLER, VERBESSERN, muenzRadius, nieten, WERTE, TREFFER, stufe, anzahlRichtig, verrechnen, ziehen, zusammenstellen, neuesLos, istFrei, punkte, abrechnen };
+  /* Was hat man auf einem Los entschieden? Ein richtiges Feld zählt immer (gefunden oder übersehen),
+     ein falsches nur, wenn es freigerubbelt wurde: Stehenlassen kann auch Zufall sein. */
+  function auswerten(felder) {
+    const treffer = felder.filter(f => f.ding.gut && f.offen), falsch = felder.filter(f => f.ding.gut !== !!f.offen);
+    return { punkte: treffer.length, verlauf: '1'.repeat(treffer.length) + '0'.repeat(falsch.length), falsch: falsch.map(f => f.ding.f), richtig: felder.filter(f => f.ding.gut === !!f.offen).map(f => f.ding.f) };
+  }
+  // Sicherheit in Prozent aus den letzten Entscheidungen, null solange es zu wenige sind
+  const sicherheit = verlauf => verlauf.length < 5 ? null : Math.round([...verlauf].filter(z => z === '1').length / verlauf.length * 100);
+
+  return { FREI_AB, LERNSTUFEN, HOECHSTE, bonusBereit, fehltBisBonus, praemie, GERAETE, DETEKTOR, AUFTRAG, serienBonus, auswerten, sicherheit, JACKPOT, abstand, kasten, TELLER, VERBESSERN, muenzRadius, nieten, WERTE, TREFFER, stufe, anzahlRichtig, verrechnen, ziehen, zusammenstellen, neuesLos, istFrei, punkte, abrechnen };
 })();
