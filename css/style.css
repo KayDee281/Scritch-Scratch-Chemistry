@@ -553,7 +553,7 @@ body:has(.jackpot) .zettel { visibility: hidden; }
 .karte[hidden] { display: none; }
 .zaehler { display: inline-flex; border: 2px solid #b59a6c; border-radius: 6px; overflow: hidden; background: #fff; }
 .zaehler button { width: 40px; min-height: 38px; font: 700 1.2em/1 system-ui, sans-serif; background: #efe2c2; }
-.zaehler input { width: 2.6em; font: 700 1em/1 system-ui, sans-serif; text-align: center; color: #2b1a10; border: 0; border-radius: 0; background: none; }
+.zaehler input { width: 2.6em; font: 700 max(16px, 1em)/1 system-ui, sans-serif; text-align: center; color: #2b1a10; border: 0; border-radius: 0; background: none; }
 .zaehler input:focus-visible { outline: 3px solid #3a86c4; outline-offset: -3px; }
 .gleichung { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; font-size: 1.1em; }
 .gleichung .teil { display: inline-flex; align-items: center; gap: 5px; }

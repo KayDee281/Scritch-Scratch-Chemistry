@@ -1,7 +1,7 @@
 /* Spielt jedes Los in fünf Bildschirmgrößen durch, mehrere gleichzeitig. Braucht Playwright: node tests/browser.js [Ordner für Bilder] [Lose, z. B. pse,teller] */
 'use strict';
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), path = require('path'), os = require('os');
-const seite = 'file://' + path.join(__dirname, '..', 'index.html'), ordner = process.argv[2];
+const seite = 'file://' + path.join(__dirname, '..', 'index.html'), ordner = process.argv[2] !== '-' && process.argv[2]; // „-“: keine Bilder speichern
 const GROESSEN = { handy: [390, 844], kleinesHandy: [320, 568], handyQuer: [844, 390], tablet: [820, 1180], pc: [1344, 756] };
 
 const zahl = t => Number(t.replace(/\D/g, ''));
