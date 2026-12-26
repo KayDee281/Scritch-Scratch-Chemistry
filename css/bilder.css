@@ -1,0 +1,35 @@
+/* Farben und Linien der Chemie-Zeichnungen aus js/bilder.js (heller Untergrund) */
+svg { font-family: Arial, sans-serif; fill: #23212e; }
+svg .k { font-size: 12px; font-weight: 700; }
+svg .klein { font-size: 11.5px; }
+svg .mittel { font-size: 14px; font-weight: 700; }
+svg .gross { font-size: 20px; font-weight: 700; }
+svg .riese { font-size: 76px; font-weight: 700; }
+svg .atom { font-size: 18px; font-weight: 700; }
+svg .hell { fill: #fff; }
+svg .rot { fill: #c5303a; }
+svg .blau { fill: #2563b8; }
+svg .rand { stroke: #23212e; stroke-width: 1.5; }
+svg .schale { fill: none; stroke: #9aa3b5; stroke-width: 1.5; stroke-dasharray: 4 4; }
+svg .kern { fill: #c5303a; }
+svg .elek { fill: #2f7de0; }
+svg .linie { fill: none; stroke: #23212e; stroke-width: 2.5; }
+svg .strich { fill: none; stroke: #777; stroke-width: 1.2; stroke-dasharray: 5 4; }
+svg .bind, svg .frei { stroke: #23212e; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+svg .frei { stroke: #2563b8; }
+svg .kasten { fill: #fff; stroke: #23212e; stroke-width: 1.8; }
+svg .kurve { fill: none; stroke-width: 3.5; }
+svg .kurve.rot, svg .feld.rot { stroke: #c5303a; }
+svg .kurve.blau, svg .feld.blau { stroke: #2563b8; }
+svg .kurve.rot, svg .kurve.blau { fill: none; }
+svg .feld { fill: #fff; stroke-width: 2.5; }
+svg .pf path { fill: none; stroke: #23212e; stroke-width: 2; }
+svg .pf polygon { fill: #23212e; }
+svg .pf.rot path { stroke: #c5303a; } svg .pf.rot polygon { fill: #c5303a; }
+svg .pf.blau path { stroke: #2563b8; } svg .pf.blau polygon { fill: #2563b8; }
+svg .pf.gelb path { stroke: #c98a00; } svg .pf.gelb polygon { fill: #c98a00; }
+svg .glas { fill: none; stroke: #23212e; stroke-width: 3; }
+svg .wasser { fill: #dbe9fb; }
+svg .elektrode { fill: #3a3a44; }
+svg .kat { fill: #c5303a; } svg .ani { fill: #2563b8; }
+.reihe { display: flex; align-items: center; gap: 8px; font-size: 22px; }

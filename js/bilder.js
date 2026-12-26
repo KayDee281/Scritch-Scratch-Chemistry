@@ -43,8 +43,8 @@
     },
 
     nuklid(s, A, Z) {
-      return svg(330, 120, `<text x="118" y="88" class="riese">${s}</text>` + `<text x="110" y="48" text-anchor="end" class="gross blau">${A}</text><text x="110" y="90" text-anchor="end" class="gross rot">${Z}</text>`
-        + `<text x="205" y="44" class="klein blau">Nukleonenzahl A</text><text x="205" y="58" class="klein">Protonen + Neutronen</text><text x="205" y="86" class="klein rot">Kernladungszahl Z</text><text x="205" y="100" class="klein">Protonen</text>`, `Nuklidschreibweise ${s}, A ${A}, Z ${Z}`);
+      return svg(372, 120, `<text x="118" y="88" class="riese">${s}</text>` + `<text x="110" y="48" text-anchor="end" class="gross blau">${A}</text><text x="110" y="90" text-anchor="end" class="gross rot">${Z}</text>`
+        + `<text x="246" y="44" class="klein blau">Nukleonenzahl A</text><text x="246" y="58" class="klein">Protonen + Neutronen</text><text x="246" y="86" class="klein rot">Kernladungszahl Z</text><text x="246" y="100" class="klein">Protonen</text>`, `Nuklidschreibweise ${s}, A ${A}, Z ${Z}`);
     },
 
     stufen(bes, sprung) {
@@ -73,7 +73,7 @@
       const a = exo ? 90 : 140, b = exo ? 150 : 70;
       return svg(320, 200, pfeil(26, 180, 26, 12) + pfeil(26, 180, 306, 180) + t(52, 14, 'Energie', 'klein') + t(258, 195, 'Reaktionsverlauf', 'klein')
         + `<path d="M36 ${a}H90C130 ${a} 125 34 155 34S185 ${b} 225 ${b}H290" class="kurve ${exo ? 'rot' : 'blau'}"/><path d="M90 ${a}H262" class="strich"/>`
-        + pfeil(155, a, 155, 40, 'gelb') + t(176, a - 14 < 60 ? 72 : a - 14, 'E<tspan dy="4" font-size="9">A</tspan>', 'mittel')
+        + pfeil(155, a, 155, 40, 'gelb') + t(exo ? 138 : 178, a - 14 < 60 ? 72 : a - 14, 'E<tspan dy="4" font-size="9">A</tspan>', 'mittel')
         + pfeil(250, a, 250, b + (exo ? -3 : 3)) + t(272, (a + b) / 2 + 4, 'ΔH', 'mittel') + t(62, a - 8, 'Edukte', 'klein') + t(exo ? 210 : 280, b + (exo ? 18 : -10), 'Produkte', 'klein'), exo ? 'Energiediagramm exotherm' : 'Energiediagramm endotherm');
     },
 

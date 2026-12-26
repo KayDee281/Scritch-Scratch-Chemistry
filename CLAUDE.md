@@ -4,6 +4,9 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 
 ## Arbeitsweise
 - **In ganz kleinen Schritten bauen.** Nur den gerade besprochenen Teil umsetzen, zeigen, Rückmeldung abwarten.
+- **Vor jeder optischen Gestaltung nach Vorlagen fragen.** Neue Grafiken danach im selben Look ergänzen ist erlaubt.
+- Bei wichtigen Entscheidungen (Spielprinzip, Optik, Lerninhalte) vorher die Meinung des Nutzers einholen. Technische Dinge selbst entscheiden.
+- **Fragen kommen erst ins Spiel, wenn der Nutzer sie im Fragenkatalog freigegeben hat.** Katalog erzeugen: `node werkzeuge/katalog.js Ziel.docx`. Korrekturen in `inhalt/` eintragen, nicht in der Word-Datei.
 - Vorlagenbilder des Nutzers geben Aufbau und Stimmung vor. Grafiken selbst zeichnen, nichts aus anderen Spielen übernehmen.
 
 ## Regeln
@@ -26,10 +29,21 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Kaufen und Speichern fehlen noch.
 - `fonts/`: Pixelify Sans (OFL)
 
-Lerninhalte, eingebunden. Bisher nutzt die Losliste nur die Thementitel:
+- `css/bilder.css`: Farben der Chemie-Zeichnungen (bisher nur im Katalog genutzt)
+- `werkzeuge/katalog.js`: erzeugt den Fragenkatalog (nur Entwicklung, nicht Teil des Spiels)
+
+Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt die Losliste nur die Thementitel:
 - `js/kern.js`: Textformat (`{H2O}`, `{SO4^2-}`), Elementdaten, Bauhelfer für Aufgaben
 - `js/bilder.js`: Zeichnungen als SVG (Atome, Moleküle, Diagramme)
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
+
+## Gegenstände
+- Telefon: gibt Tipps.
+- Mülleimer: nimmt Lose, die man nicht zu Ende rubbeln will, weil man verlieren würde.
+- Waschbecken: vorerst ohne Funktion.
+
+## Lose
+- Look nach Vorlage: Pixelart, buntes Motiv, großer Titel, gezackter Rand, silberne Rubbelfelder, goldenes Preisschild. Jedes Los hat ein eigenes Thema.
 
 ## Stand
 - [x] Untergrund
