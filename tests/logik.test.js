@@ -53,12 +53,12 @@ test('ziehen klappt auch mit knappem Vorrat', () => {
 });
 
 test('Punkte, Freirubbeln und Abrechnung', () => {
-  const { REGELN: R } = spiel(), feld = (gut, offen) => ({ ding: ding(gut, 0), offen });
-  assert.equal(R.punkte(ding(true)), 5); assert.equal(R.punkte(ding(false)), -3);
+  const { REGELN: R } = spiel(), s = spiel().REGELN.stufe(0), feld = (gut, offen) => ({ ding: ding(gut, 0), offen });
+  assert.equal(R.punkte(ding(true), s), 5); assert.equal(R.punkte(ding(false), s), -3);
   assert.equal(R.istFrei(50, 100), false); assert.equal(R.istFrei(78, 100), true);
-  assert.equal(R.abrechnen([feld(true, true), feld(false, false)]).extra, 10);
-  assert.equal(R.abrechnen([feld(true, true), feld(false, true)]).extra, 0);
-  const a = R.abrechnen([feld(true, true), feld(true, false)]);
+  assert.equal(R.abrechnen([feld(true, true), feld(false, false)], s).extra, 10);
+  assert.equal(R.abrechnen([feld(true, true), feld(false, true)], s).extra, 0);
+  const a = R.abrechnen([feld(true, true), feld(true, false)], s);
   assert.equal(a.perfekt, false); assert.equal(a.verpasst.length, 1);
 });
 
@@ -114,4 +114,44 @@ test('Apfelbaum: Paare und Begründungen stimmen mit dem Periodensystem überein
     for (const [, s] of d.text.matchAll(/(\S+) gibt es nicht/g)) assert.equal(PSE[s], undefined, d.text);
     if (!d.gut) assert.ok(new RegExp('\\b' + Object.keys(PSE).find(s => PSE[s] === d.name) + '\\b').test(d.text.split('?**')[1]), 'nennt das richtige Symbol: ' + d.text);
   }
+});
+
+test('Preisleiter: ganze Zahlen, immer steigend, ein Preis je Thema', () => {
+  const { REGELN: R } = spiel(); let vor = null;
+  assert.equal(R.WERTE.length, 22); assert.equal(R.stufe(0).frei, 0);
+  for (let i = 0; i < 22; i++) { const s = R.stufe(i); for (const k in s) { assert.ok(Number.isInteger(s[k]), i + k); if (vor && k !== 'falsch') assert.ok(s[k] > vor[k], i + k); } vor = s; }
+});
+
+test('Preisleiter: fair für verschieden starke Spieler', () => {
+  const w = spiel(), R = w.REGELN;
+  // Spieler rubbelt jedes Feld mit Wahrscheinlichkeit p richtig ein; p = null rubbelt blind alles auf
+  const schnitt = (i, felder, p) => {
+    const s = R.stufe(i); let summe = 0;
+    for (let n = 0; n < 40000; n++) {
+      const gut = w.RL.zufall(2, felder - 2), f = Array.from({ length: felder }, (_, k) => ({ ding: { gut: k < gut } }));
+      f.forEach(x => { x.offen = p === null || (Math.random() < p) === x.ding.gut; });
+      summe += f.reduce((a, x) => a + (x.offen ? R.punkte(x.ding, s) : 0), 0) + R.abrechnen(f, s).extra - s.preis;
+    }
+    return summe / 40000;
+  };
+  for (const felder of [5, 6]) for (const i of [0, 5, 20]) {
+    const bis = p => R.stufe(i + 1).frei / schnitt(i, felder, p); // Lose bis zum nächsten Freischalten
+    assert.ok(schnitt(i, felder, null) < 0, 'blind rubbeln verliert');
+    assert.ok(schnitt(i, felder, .5) < 0, 'raten verliert');
+    assert.ok(schnitt(i, felder, .8) > 0, 'mit 80 % geht es aufwärts');
+    assert.ok(bis(1) >= 3 && bis(1) <= 6, 'perfekt: ' + bis(1)); assert.ok(bis(.9) >= 5 && bis(.9) <= 11, '90 %: ' + bis(.9)); assert.ok(bis(.8) <= 22, '80 %: ' + bis(.8));
+    if (felder === 6 && !i || felder === 5 && i === 5) console.log(felder + ' Felder, Lose bis zum nächsten: ' + [1, .9, .8].map(p => p * 100 + ' % → ' + bis(p).toFixed(1)).join(', '));
+  }
+  assert.ok(Math.ceil(R.stufe(0).preis / R.TELLER) <= 3, 'höchstens drei Teller bis zum ersten Los');
+});
+
+test('Kaufen, Freischalten, Pfand und Teller werden gespeichert', () => {
+  const s = {}; let w = spiel(s);
+  for (let i = 0; i < 3; i++) w.STAND.tellerFertig(3);
+  w.STAND.kaufen(8); assert.equal(w.STAND.stand.taler, 1);
+  w = spiel(s); assert.equal(w.STAND.stand.taler, 9, 'ungerubbeltes Los: Geld zurück'); assert.equal(w.STAND.stand.teller, 3);
+  w.STAND.kaufen(8); w.STAND.pfandWeg(); w = spiel(s); assert.equal(w.STAND.stand.taler, 1, 'angerubbeltes Los: bezahlt');
+  w.STAND.taler(99); w.STAND.freischalten('symbole', 60); w = spiel(s);
+  assert.equal(w.STAND.stand.taler, 40); assert.ok(w.STAND.istFrei('symbole')); assert.ok(!w.STAND.istFrei('pse'));
+  assert.ok(spiel({ 'rubbellabor.v1': '{"taler":7,"gesehen":{"symbole":["Fe=Eisen"]}}' }).STAND.istFrei('symbole'), 'alter Spielstand behält sein Los');
 });

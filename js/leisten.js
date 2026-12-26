@@ -13,14 +13,31 @@
   ['telefon', 'waschbecken', 'eimer'].forEach(n => $('.d-' + n).append(PIXEL.bild(n)));
   $('#taler').prepend(PIXEL.bild('taler'));
 
+  const zahl = n => n.toLocaleString('de-DE');
+
+  // ---------- Teller waschen: immer da, immer gratis ----------
+  {
+    const li = neu('li'), k = neu('button', 'los job'), text = neu('span', 'text');
+    text.append(neu('span', 'name', 'Teller waschen'), neu('span', 'thema', 'Nebenjob: +' + REGELN.TELLER + ' je Teller'), neu('span', 'preis', 'gratis'));
+    k.append(PIXEL.bild('teller'), text); k.addEventListener('click', () => RL.tellerWaehlen());
+    li.append(k); $('#lose').append(li);
+  }
+
   // ---------- Lose ----------
   RL.themen.forEach((t, i) => {
     const frei = !!LOSE[t.id], li = neu('li'), k = neu('button', 'los' + (frei ? '' : ' zu'));
     const text = neu('span', 'text');
     if (frei) {
-      text.append(neu('span', 'name', LOSE[t.id].titel), neu('span', 'thema', t.titel), neu('span', 'preis', 'gratis'));
+      text.append(neu('span', 'name', LOSE[t.id].titel), neu('span', 'thema', t.titel));
+      const s = REGELN.stufe(i), preis = neu('span', 'preis'); text.append(preis);
       const stufe = neu('span', 'stufe', 'Stufe 1'); stufe.append(neu('i')); text.append(stufe);
-      k.addEventListener('click', () => RL.losAuflegen(t.id));
+      k.addEventListener('click', () => RL.losWaehlen(t.id));
+      STAND.beiAenderung(st => {
+        const offen = !s.frei || STAND.istFrei(t.id), kostet = offen ? s.preis : s.frei;
+        k.classList.toggle('neu', !offen);
+        preis.textContent = (offen ? '' : 'Neu: ') + zahl(kostet) + ' Taler';
+        preis.classList.toggle('teuer', st.taler < kostet);
+      });
       k.append(PIXEL.bild(LOSE[t.id].bild), text);
     } else {
       k.disabled = true;
@@ -41,7 +58,7 @@
   });
 
   STAND.beiAenderung(s => {
-    $('#taler b').textContent = s.taler;
+    $('#taler b').textContent = zahl(s.taler);
     VERBESSERUNGEN.forEach(v => v.schild.classList.toggle('teuer', s.taler < v.preis));
   });
 

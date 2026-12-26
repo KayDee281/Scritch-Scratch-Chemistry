@@ -31,9 +31,10 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `js/untergrund.js`: zeichnet Wand und Holztisch im Pixel-Look um das Element `#tisch`
 
 - `js/pixel.js`: Pixelzeichner für Gegenstände und Symbole (`PIXEL.bild('telefon')`)
-- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Kaufen fehlt noch.
+- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Upgrades kaufen fehlt noch.
 - `js/speicher.js`: Taler und Rekorde in `localStorage` (`STAND`)
 - `js/regeln.js`: reine Spiellogik (`REGELN`): ziehen, werten, abrechnen. Neue Logik hierher, mit Test.
+- `js/teller.js`: Nebenjob Teller waschen (`RL.teller`)
 - `js/los.js`: Spielmechanik eines Loses (auflegen, rubbeln, werten, Telefon, Mülleimer, Tastatur)
 - `lose/*.js`: je Los eine Datei mit Titel, Aufgabe, Tipp, Feldern und Zeichnung (`LOSE[themaId]`). Ein Thema ohne Los erscheint als „Gesperrt“.
 - `tests/`: `logik.test.js` (Spiellogik, Inhalte), `browser.js` (ganzes Spiel in fünf Bildschirmgrößen)
@@ -49,11 +50,13 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 
 ## Spielprinzip (vom Nutzer bestätigt)
 1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 5 oder 6 Felder, davon mindestens 2 richtig und 2 falsch.
-2. Anrubbeln ist kostenlos. Erst ein ganz freigerubbeltes Feld zählt: richtig +5 Taler, falsch −3 (nie unter 0). Immer mit Erklärung.
+2. Anrubbeln ist kostenlos. Erst ein ganz freigerubbeltes Feld zählt (Goldmine: richtig +5, falsch −3). Angezeigt wird nur die Zahl, **keine rote oder grüne Hinterlegung**. Immer mit Erklärung.
 3. Sind nur noch falsche Felder übrig: Los in den Mülleimer. Der Gewinn bleibt. Übersehene richtige Felder werden erklärt.
-4. Alles gefunden ohne Fehler: +10 Taler extra.
-5. Fragen, die nicht auf Felder passen (z. B. Gleichungen ausgleichen), werden Bonusaufgaben auf dem Los.
-6. **Abwechslung:** Jedes Los bringt andere Inhalte. `ziehen()` in `js/regeln.js` nimmt zuerst Ungesehenes, dann lange nicht Gezeigtes, und merkt sich das im Speicher. Jedes neue Los braucht einen großen Vorrat: etwa 25 richtige und 25 falsche Dinge, je mit Begründung.
+4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10).
+5. **Lose kosten Taler**, man kann bis auf 0 fallen (nie darunter). **Teller waschen** ist immer gratis und bringt 3 Taler je Teller, so kommt man immer wieder hoch.
+6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 160 %, Fehler −60 %, Bonus 200 %, Freischalten 12-mal der Wert des vorigen Loses. Fordernd, aber erreichbar; ein Test simuliert verschieden starke Spieler.
+7. Fragen, die nicht auf Felder passen (z. B. Gleichungen ausgleichen), werden Bonusaufgaben auf dem Los.
+8. **Abwechslung:** Jedes Los bringt andere Inhalte. `ziehen()` in `js/regeln.js` nimmt zuerst Ungesehenes, dann lange nicht Gezeigtes, und merkt sich das im Speicher. Jedes neue Los braucht einen großen Vorrat: etwa 25 richtige und 25 falsche Dinge, je mit Begründung.
 
 ## Gegenstände
 - Telefon: gibt Tipps (kostenlos). Mülleimer: entsorgt das Los (antippen oder hineinziehen). Waschbecken: vorerst ohne Funktion.
@@ -81,7 +84,8 @@ Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil
 - [x] Look, Rubbelgefühl und Taler vom Nutzer bestätigt
 - [ ] Fragenkatalog: Freigabe des Nutzers einarbeiten
 - [x] Zweites Los „Apfelbaum“
-- [ ] Weitere Lose, Freischalten, Stufen
+- [x] Preisleiter, Lose kaufen und freischalten, Teller waschen
+- [ ] Weitere Lose, Stufen
 - [ ] Erklärkarten vor dem Üben
 - [ ] Upgrades kaufen, Geräte
 - [ ] Bonusaufgaben

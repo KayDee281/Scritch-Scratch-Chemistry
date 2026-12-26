@@ -57,12 +57,35 @@
     los.wurzel.style.top = (hoch && !klein ? t.height - H * s - 4 : (t.height - H * s) / 2) + 'px';
   }
 
-  function hinweis(html, art) { los.text.className = 'los-text ' + (art || ''); los.text.innerHTML = html; }
+  function hinweis(html) { los.text.innerHTML = html; }
 
-  function auflegen(id) {
-    const art = LOSE[id]; if (!art) return;
+  const zahl = n => n.toLocaleString('de-DE'), mitZeichen = n => (n > 0 ? '+' : n < 0 ? '−' : '') + zahl(Math.abs(n));
+  const stufeVon = id => REGELN.stufe(RL.themen.findIndex(t => t.id === id));
+  const spuelen = ['Teller waschen', () => { notizWeg(); RL.teller.start(); }];
+  const kaufKnopf = (id, text) => [text + ' (' + zahl(stufeVon(id).preis) + ' Taler)', () => waehlen(id)];
+
+  // Los in der Leiste angetippt: freischalten, kaufen oder sagen, was fehlt
+  function waehlen(id) {
+    const art = LOSE[id], s = stufeVon(id), taler = STAND.stand.taler;
     if (los) { if (los.id !== id) hinweis('Auf dem Tisch liegt schon ein Los. Rubbel es fertig oder wirf es in den <b>Mülleimer</b>.'); los.wurzel.focus(); return; }
-    if (zettel) { zettel.remove(); zettel = null; }
+    RL.teller.weg();
+    const fehlt = n => '<p>Dir fehlen noch <b>' + zahl(n - taler) + ' Taler</b>.</p>';
+    if (s.frei && !STAND.istFrei(id)) {
+      const kopf = '<h2>' + art.titel + '</h2><p>Freischalten kostet einmal <b>' + zahl(s.frei) + ' Taler</b>. Danach kostet jedes Los ' + zahl(s.preis) + ' Taler, und ein richtiges Feld bringt ' + zahl(s.richtig) + '.</p>';
+      if (taler < s.frei) return notiz(kopf + fehlt(s.frei), [spuelen]);
+      return notiz(kopf, [['Freischalten', () => {
+        STAND.freischalten(id, s.frei);
+        const reicht = STAND.stand.taler >= s.preis;
+        notiz('<h2>' + art.titel + ' ist frei!</h2>' + (reicht ? '' : '<p>Für das erste Los brauchst du noch ' + zahl(s.preis - STAND.stand.taler) + ' Taler.</p>'), [reicht ? kaufKnopf(id, 'Los kaufen') : spuelen]);
+      }]]);
+    }
+    if (taler < s.preis) return notiz('<h2>Zu wenig Taler</h2><p>Dieses Los kostet ' + zahl(s.preis) + ' Taler.</p>' + fehlt(s.preis), [spuelen]);
+    STAND.kaufen(s.preis); auflegen(id, s);
+  }
+
+  function auflegen(id, stufe) {
+    const art = LOSE[id];
+    notizWeg();
 
     const dinge = REGELN.zusammenstellen(art.dinge, STAND.gesehen(id), art.plaetze.length);
     STAND.merken(id, dinge.map(d => d.f));
@@ -80,7 +103,7 @@
     wurzel.append(folie, text, muenze);
     tisch.append(wurzel);
 
-    los = { id, art, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, mx: 60, my: 95 };
+    los = { id, art, stufe, basis: STAND.stand.taler, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, mx: 60, my: 95 };
     const RADIUS = art.radius;
     felder.forEach((f, i) => {
       for (let y = f.y - RADIUS; y < f.y + RADIUS; y++) for (let x = f.x - RADIUS; x < f.x + RADIUS; x++)
@@ -118,20 +141,24 @@
       }
     }
     if (!etwas) return;
+    STAND.pfandWeg();
     felder.forEach((f, i) => { if (!f.offen && REGELN.istFrei(f.weg, f.voll)) aufdecken(f, i + 1); });
     if (los) { folieZeichnen(); anstossen(); }
   }
 
+  /* Fehler und Treffer eines Loses werden zusammengezählt, auch wenn das Guthaben gerade bei 0 steht.
+     Sonst wären Fehler für alle umsonst, die ihr letztes Geld in das Los gesteckt haben. */
+  function buchen(l, n) { l.gewinn += n; STAND.taler(Math.max(0, l.basis + l.gewinn) - STAND.stand.taler); }
+
   function aufdecken(f, nr) {
     f.offen = true;
     for (let i = 0; i < los.maske.length; i++) if (los.maske[i] === nr) los.maske[i] = 0;
-    const gut = f.ding.gut, plus = STAND.taler(REGELN.punkte(f.ding));
-    los.gewinn += plus;
-    f.schild.classList.add(gut ? 'gut' : 'schlecht');
-    const zahl = el('div', 'flug ' + (gut ? 'gut' : 'schlecht'), (plus > 0 ? '+' : plus < 0 ? '−' : '') + Math.abs(plus));
-    zahl.style.setProperty('--x', f.x); zahl.style.setProperty('--y', f.y);
-    los.wurzel.append(zahl); setTimeout(() => zahl.remove(), 1300);
-    hinweis(RL.fmt(f.ding.text), gut ? 'gut' : 'schlecht');
+    const gut = f.ding.gut, plus = REGELN.punkte(f.ding, los.stufe);
+    buchen(los, plus);
+    const flug = el('div', 'flug ' + (gut ? 'gut' : 'schlecht'), mitZeichen(plus));
+    flug.style.setProperty('--x', f.x); flug.style.setProperty('--y', f.y);
+    los.wurzel.append(flug); setTimeout(() => flug.remove(), 1800);
+    hinweis(RL.fmt(f.ding.text));
     if (los.felder.every(x => x.offen)) setTimeout(wegwerfen, 2200);
   }
 
@@ -186,7 +213,8 @@
 
   // ---------- Telefon ----------
   function anrufen() {
-    if (los) hinweis('<b>Ring, ring!</b> ' + RL.fmt(los.art.tipp), 'tipp');
+    if (los) hinweis('<b>Ring, ring!</b> ' + RL.fmt(los.art.tipp));
+    else if (RL.teller.aktiv()) RL.teller.tipp();
     else notiz('<h2>Hallo?</h2><p>Leg erst ein Los auf den Tisch. Dann gebe ich dir einen Tipp.</p>');
   }
 
@@ -194,8 +222,9 @@
   function wegwerfen() {
     if (!los) return;
     const l = los, a = l.wurzel.getBoundingClientRect(), z = eimer.getBoundingClientRect();
-    const { verpasst, perfekt, extra } = REGELN.abrechnen(l.felder);
-    if (perfekt) l.gewinn += STAND.taler(extra);
+    const { verpasst, perfekt, extra } = REGELN.abrechnen(l.felder, l.stufe);
+    if (perfekt) buchen(l, extra);
+    STAND.pfandWeg();
     los = null; zug = null; tasten.clear(); eimer.disabled = true;
     l.wurzel.classList.add('fliegt');
     l.wurzel.style.transform = `translate(${z.left + z.width / 2 - a.left - a.width / 2}px, ${z.top + z.height * .15 - a.top - a.height / 2}px) rotate(25deg) scale(.08)`;
@@ -203,16 +232,18 @@
     setTimeout(() => l.wurzel.remove(), 700);
     const rekord = STAND.losFertig(l.gewinn);
     notiz('<h2>' + (perfekt ? 'Perfekt!' : verpasst.length ? 'Da war noch was!' : 'Geschafft!') + '</h2>'
-      + '<p class="summe">' + (l.gewinn < 0 ? '−' : '+') + Math.abs(l.gewinn) + ' Taler</p>'
-      + (perfekt ? '<p>Alle ' + l.art.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + extra + ' Taler extra.</p>' : '')
+      + '<p class="summe">' + (l.gewinn ? mitZeichen(l.gewinn) : '0') + ' Taler</p><p class="rekord">Das Los hat ' + zahl(l.stufe.preis) + ' gekostet.</p>'
+      + (perfekt ? '<p>Alle ' + l.art.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + zahl(extra) + ' Taler extra.</p>' : '')
       + (verpasst.length ? '<p>Übersehen:</p><ul>' + verpasst.map(f => '<li>' + RL.fmt(f.ding.text) + '</li>').join('') + '</ul>' : '')
-      + '<p class="rekord">' + (rekord ? 'Neuer Rekord für ein Los!' : 'Bestes Los: ' + STAND.stand.bestesLos + ' Taler') + '</p>', l.id);
+      + '<p class="rekord">' + (rekord ? 'Neuer Rekord für ein Los!' : 'Bestes Los: ' + zahl(STAND.stand.bestesLos) + ' Taler') + '</p>',
+      [STAND.stand.taler >= l.stufe.preis ? kaufKnopf(l.id, 'Neues Los') : spuelen]);
   }
 
-  function notiz(html, id) {
-    if (zettel) zettel.remove();
+  function notizWeg() { if (zettel) { zettel.remove(); zettel = null; } }
+  function notiz(html, knoepfe = []) {
+    notizWeg();
     zettel = el('div', 'zettel', html);
-    if (id) { const k = el('button', 'knopf', 'Neues Los'); k.addEventListener('click', () => auflegen(id)); zettel.append(k); }
+    knoepfe.forEach(([text, tun]) => { const k = el('button', 'knopf', text); k.addEventListener('click', tun); zettel.append(k); });
     zettel.setAttribute('role', 'status');
     tisch.append(zettel);
     const k = zettel.querySelector('button'); if (k) k.focus({ preventScroll: true });
@@ -236,6 +267,8 @@
   document.querySelector('.d-telefon').addEventListener('click', anrufen);
   eimer.addEventListener('click', wegwerfen);
   eimer.disabled = true;
-  notiz('<h1>Scritch Scratch Chemistry</h1><p>Such dir ein Los aus und tippe darauf. Dann liegt es auf dem Tisch.</p>');
-  RL.losAuflegen = auflegen;
+  if (STAND.stand.taler >= REGELN.stufe(0).preis) notiz('<h1>Scritch Scratch Chemistry</h1><p>Such dir ein Los aus und tippe darauf. Dann liegt es auf dem Tisch.</p>');
+  else notiz('<h1>Scritch Scratch Chemistry</h1><p>Deine Kasse ist leer. Wasch ein paar Teller, dann kannst du dir ein Los kaufen.</p>', [spuelen]);
+  RL.losWaehlen = waehlen;
+  RL.tellerWaehlen = () => { if (los) hinweis('Erst das Los fertig rubbeln oder in den <b>Mülleimer</b> werfen, dann geht’s ans Spülen.'); else spuelen[1](); };
 })();

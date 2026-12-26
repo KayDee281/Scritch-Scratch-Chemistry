@@ -2,7 +2,17 @@
 window.REGELN = (function () {
   'use strict';
   const GANZ = .78; // ab diesem Anteil gilt ein Feld als freigerubbelt
-  const WERT = { richtig: 5, falsch: -3, perfekt: 10 };
+  const TELLER = 3; // Lohn für einen sauberen Teller
+
+  /* Preisleiter: Wert eines richtigen Feldes je Thema, vom ersten bis zum letzten Los.
+     Alles andere hängt fest daran, damit jedes Los gleich fair ist:
+     Fehler −60 %, fehlerfrei +200 %, Los kaufen 160 %, freischalten 12-mal der Wert des vorigen Loses.
+     Wer etwa drei Viertel weiß, macht Gewinn. Wer blind alles aufrubbelt, verliert. */
+  const WERTE = [5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000];
+  const stufe = i => {
+    const w = WERTE[Math.min(i, WERTE.length - 1)];
+    return { richtig: w, falsch: -w * 3 / 5, perfekt: w * 2, preis: w * 8 / 5, frei: i ? WERTE[Math.min(i, WERTE.length) - 1] * 12 : 0 };
+  };
 
   /* Zieht n Dinge, die möglichst lange nicht dran waren: erst alle ungesehenen,
      danach zufällig aus der länger nicht gezeigten Hälfte. reihe: gezeigte Namen, ältester zuerst. */
@@ -24,14 +34,14 @@ window.REGELN = (function () {
   }
 
   const istFrei = (weg, voll) => weg / voll >= GANZ;
-  const punkte = ding => ding.gut ? WERT.richtig : WERT.falsch;
+  const punkte = (ding, s) => ding.gut ? s.richtig : s.falsch;
 
   // felder: [{ ding, offen }]
-  function abrechnen(felder) {
+  function abrechnen(felder, s) {
     const verpasst = felder.filter(f => f.ding.gut && !f.offen);
     const perfekt = !verpasst.length && !felder.some(f => !f.ding.gut && f.offen);
-    return { verpasst, perfekt, extra: perfekt ? WERT.perfekt : 0 };
+    return { verpasst, perfekt, extra: perfekt ? s.perfekt : 0 };
   }
 
-  return { WERT, ziehen, zusammenstellen, istFrei, punkte, abrechnen };
+  return { TELLER, WERTE, stufe, ziehen, zusammenstellen, istFrei, punkte, abrechnen };
 })();

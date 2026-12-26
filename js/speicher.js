@@ -3,17 +3,22 @@ window.STAND = (function () {
   'use strict';
   // Alter Spielname im Schlüssel: nicht ändern, sonst geht der Spielstand verloren
   const SCHLUESSEL = 'rubbellabor.v1';
-  const stand = { taler: 0, verdient: 0, bestesLos: 0 };
+  const stand = { taler: 0, verdient: 0, bestesLos: 0, teller: 0, pfand: 0 };
   const gesehen = {}; // je Los: gezeigte Dinge, das älteste zuerst
+  let frei = []; // freigeschaltete Lose
   try {
     const alt = JSON.parse(localStorage.getItem(SCHLUESSEL)) || {};
     for (const k in stand) if (Number.isFinite(alt[k]) && alt[k] >= 0) stand[k] = Math.floor(alt[k]);
     for (const id in alt.gesehen) if (Array.isArray(alt.gesehen[id])) gesehen[id] = alt.gesehen[id].filter(f => typeof f === 'string');
+    // Ältere Spielstände kannten kein Freischalten: schon gespielte Lose bleiben offen
+    frei = Array.isArray(alt.frei) ? alt.frei.filter(f => typeof f === 'string') : Object.keys(gesehen);
+    // Los gekauft, aber vor dem ersten Rubbeln die Seite geschlossen: Geld zurück
+    stand.taler += stand.pfand; stand.pfand = 0;
   } catch (e) { /* kein oder kaputter Spielstand: neu anfangen */ }
 
   const horcher = [];
   const sichern = () => {
-    try { localStorage.setItem(SCHLUESSEL, JSON.stringify({ ...stand, gesehen })); } catch (e) { /* nur für diese Sitzung */ }
+    try { localStorage.setItem(SCHLUESSEL, JSON.stringify({ ...stand, gesehen, frei })); } catch (e) { /* nur für diese Sitzung */ }
     horcher.forEach(f => f(stand));
   };
   return {
@@ -29,6 +34,11 @@ window.STAND = (function () {
       sichern();
       return stand.taler - vorher;
     },
+    kaufen(preis) { stand.taler -= preis; stand.pfand = preis; sichern(); },
+    pfandWeg() { if (stand.pfand) { stand.pfand = 0; sichern(); } },
+    istFrei: id => frei.includes(id),
+    freischalten(id, preis) { stand.taler -= preis; frei.push(id); sichern(); },
+    tellerFertig(lohn) { stand.teller++; this.taler(lohn); },
     losFertig(gewinn) { const neu = gewinn > stand.bestesLos; if (neu) { stand.bestesLos = gewinn; sichern(); } return neu; }
   };
 })();

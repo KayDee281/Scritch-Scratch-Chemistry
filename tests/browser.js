@@ -4,13 +4,17 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
 const seite = 'file://' + path.join(__dirname, '..', 'index.html'), ordner = process.argv[2];
 const GROESSEN = { handy: [390, 844], kleinesHandy: [320, 568], handyQuer: [844, 390], tablet: [820, 1180], pc: [1344, 756] };
 
+const zahl = t => Number(t.replace(/\D/g, ''));
+
 async function pruefen(browser, id, name, [width, height]) {
   const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = [];
   p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
-  await p.goto(seite); await p.evaluate(() => document.fonts.ready);
+  await p.goto(seite);
+  await p.evaluate(() => localStorage.setItem('rubbellabor.v1', JSON.stringify({ taler: 5000, frei: ['symbole'] }))); await p.reload(); await p.evaluate(() => document.fonts.ready);
   assert.equal(await p.title(), 'Scritch Scratch Chemistry');
   const { titel, PLAETZE } = await p.evaluate(id => ({ titel: LOSE[id].titel, PLAETZE: LOSE[id].plaetze }), id);
-  const taler = async () => Number(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, id + '-' + name + n + '.png') });
+  const st = await p.evaluate(id => REGELN.stufe(RL.themen.findIndex(t => t.id === id)), id), nach = 5000 - st.preis;
+  const taler = async () => zahl(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, id + '-' + name + n + '.png') });
   const auflegen = async () => { await p.click(`.los:has-text("${titel}")`); await p.waitForTimeout(350); };
   const formeln = () => p.$$eval('.los-formel', e => e.map(x => x.dataset.f));
   await foto('-start');
@@ -40,19 +44,20 @@ async function pruefen(browser, id, name, [width, height]) {
   const erste = await formeln(), istGut = await p.evaluate(([id, f]) => f.map(x => LOSE[id].dinge.find(d => d.f === x).gut), [id, erste]);
   const alleFelder = PLAETZE.map((_, i) => i), gut = alleFelder.filter(i => istGut[i]), schlecht = alleFelder.filter(i => !istGut[i]);
 
-  await rubbeln(schlecht[0], false); assert.equal(await taler(), 0, 'Anrubbeln kostet nichts');
-  await rubbeln(gut[0], true); assert.equal(await taler(), 5);
+  await rubbeln(schlecht[0], false); assert.equal(await taler(), nach, 'Anrubbeln kostet nichts');
+  await rubbeln(gut[0], true); assert.equal(await taler(), nach + st.richtig);
+  assert.equal(await p.locator('.los-formel.gut, .los-formel.schlecht').count(), 0, 'keine farbige Hinterlegung');
   await foto('-los');
   await p.click('.d-telefon'); assert.match(await p.textContent('.los-text'), /Ring, ring/);
   if (name === 'handy') { // Fehler machen, dann das Los in den Eimer ziehen
-    await rubbeln(schlecht[0], true); assert.equal(await taler(), 2);
+    await rubbeln(schlecht[0], true); assert.equal(await taler(), nach + st.richtig + st.falsch);
     const e = await p.locator('.d-eimer').boundingBox();
     await p.mouse.move(r.x + 60 * s, r.y + 15 * s); await p.mouse.down(); await p.mouse.move(e.x + e.width / 2, e.y + e.height / 3, { steps: 8 }); await p.mouse.up();
     assert.match(await p.textContent('.zettel'), /Übersehen/);
   } else {
     for (const i of gut.slice(1)) await rubbeln(i, true);
     await p.click('.d-eimer');
-    assert.match(await p.textContent('.zettel'), /Perfekt/); assert.equal(await taler(), gut.length * 5 + 10);
+    assert.match(await p.textContent('.zettel'), /Perfekt/); assert.equal(await taler(), nach + gut.length * st.richtig + st.perfekt);
   }
   await p.waitForTimeout(750); assert.equal(await p.locator('.rubbellos').count(), 0); await foto('-zettel');
 
@@ -62,7 +67,7 @@ async function pruefen(browser, id, name, [width, height]) {
   assert.equal(new Set(alle).size, 5 * PLAETZE.length, 'fünf Lose ohne Wiederholung');
 
   // Ein zweites Los passt nicht auf den Tisch
-  await p.locator(`.los:not(.zu):not(:has-text("${titel}"))`).first().click();
+  await p.locator(`.los:not(.zu, .job):not(:has-text("${titel}"))`).first().click();
   assert.match(await p.textContent('.los-text'), /liegt schon ein Los/); assert.equal(await p.locator('.rubbellos').count(), 1);
 
   // Tastatur
@@ -76,12 +81,49 @@ async function pruefen(browser, id, name, [width, height]) {
   await c.close();
 }
 
+// Von null anfangen: Teller waschen, Los kaufen, pleite gehen, wieder spülen
+async function teller(browser, _, name, [width, height]) {
+  const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = [];
+  p.on('pageerror', e => fehler.push(e.message));
+  await p.goto(seite); await p.evaluate(() => document.fonts.ready);
+  const taler = async () => zahl(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, 'teller-' + name + n + '.png') });
+  await p.click('.los:has-text("Goldmine")'); assert.match(await p.textContent('.zettel'), /fehlen noch 8 Taler/);
+  await p.click('.los:has-text("Apfelbaum")'); assert.match(await p.textContent('.zettel'), /kostet einmal 60 Taler/); await foto('-frei');
+  await p.click('.zettel .knopf'); await p.waitForTimeout(400); await foto('-dreckig');
+  const r = await p.locator('.spueltisch').boundingBox(), i = await p.locator('.teller-info').boundingBox();
+  assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, 'Teller passt ins Bild');
+  assert.ok(await p.evaluate(() => { const e = document.querySelector('.teller-info'); return e.scrollHeight <= e.clientHeight + 1; }), 'Infotext passt');
+  assert.ok(i.x >= r.x + r.width - 2 || i.y + i.height <= r.y + 2, 'Info verdeckt den Teller nicht');
+  const wischen = async bis => { await p.mouse.move(r.x + r.width * .1, r.y + r.height * .1); await p.mouse.down(); for (let k = 0; k <= bis; k++) await p.mouse.move(r.x + r.width * (k % 2 ? .06 : .94), r.y + r.height * (.08 + k * .065), { steps: 5 }); await p.mouse.up(); };
+  await wischen(6); assert.equal(await taler(), 0, 'halb sauber zählt nicht'); await foto('-halb');
+  for (let n = 1; n <= 3; n++) { await wischen(13); assert.equal(await taler(), n * 3); await p.waitForTimeout(1050); }
+  if (name === 'pc') { await p.keyboard.down(' '); await p.keyboard.down('ArrowRight'); const x = () => p.locator('.spueltisch .zeiger').evaluate(e => parseFloat(e.style.getPropertyValue('--x'))); const a = await x(); await p.waitForTimeout(400); assert.ok(await x() > a); await p.keyboard.up('ArrowRight'); await p.keyboard.up(' '); }
+  await p.click('.los:has-text("Goldmine")'); await p.waitForTimeout(350); assert.equal(await taler(), 1); assert.equal(await p.locator('.spueltisch').count(), 0);
+  await p.click('.los:has-text("Teller")'); assert.match(await p.textContent('.los-text'), /Erst das Los/);
+  // Falsches Feld bei fast leerer Kasse: null, nicht darunter; der Fehler zählt aber beim nächsten Treffer mit
+  const f = await p.locator('.folie').boundingBox(), s = f.width / 120;
+  const felder = await p.evaluate(() => [...document.querySelectorAll('.los-formel')].map((e, i) => ({ gut: LOSE.stoffe.dinge.find(d => d.f === e.dataset.f).gut, p: LOSE.stoffe.plaetze[i] })));
+  for (const [gut, soll] of [[false, 0], [true, 3]]) {
+    const [x, y] = felder.find(e => e.gut === gut).p; await p.mouse.move(f.x + (x - 14) * s, f.y + (y - 8) * s); await p.mouse.down();
+    for (let k = 0; k < 9; k++) await p.mouse.move(f.x + (x + (k % 2 ? -15 : 15)) * s, f.y + (y - 13 + k * 3.3) * s, { steps: 4 });
+    await p.mouse.up(); assert.equal(await taler(), soll);
+  }
+  await foto('-gerubbelt');
+  await p.click('.d-eimer'); await p.click('.zettel .knopf:has-text("Teller waschen")'); assert.equal(await p.locator('.spueltisch').count(), 1);
+  // Freischalten
+  await p.evaluate(() => STAND.taler(100)); const v = await taler();
+  await p.click('.los:has-text("Apfelbaum")'); await p.click('.knopf:has-text("Freischalten")'); assert.equal(await taler(), v - 60);
+  await p.click('.knopf:has-text("Los kaufen")'); assert.equal(await taler(), v - 76); assert.equal(await p.locator('.rubbellos:not(.fliegt)').count(), 1);
+  assert.deepEqual(fehler, []);
+  await c.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   const p = await browser.newPage(); await p.goto(seite);
   const ids = await p.evaluate(() => Object.keys(LOSE)); await p.close();
-  const faelle = ids.flatMap(id => Object.keys(GROESSEN).map(n => [id, n])), erg = [], schub = Math.min(10, 2 * os.cpus().length + 2);
-  for (let i = 0; i < faelle.length; i += schub) erg.push(...await Promise.allSettled(faelle.slice(i, i + schub).map(([id, n]) => pruefen(browser, id, n, GROESSEN[n]))));
+  const faelle = [...ids, 'teller'].flatMap(id => Object.keys(GROESSEN).map(n => [id, n])), erg = [], schub = Math.max(4, Math.min(15, 4 * os.cpus().length));
+  for (let i = 0; i < faelle.length; i += schub) erg.push(...await Promise.allSettled(faelle.slice(i, i + schub).map(([id, n]) => (id === 'teller' ? teller : pruefen)(browser, id, n, GROESSEN[n]))));
   erg.forEach((e, i) => console.log(e.status === 'fulfilled' ? 'ok     ' : 'FEHLER ', faelle[i].join(' '), e.reason ? e.reason.message : ''));
   await browser.close();
   if (erg.some(e => e.reason)) process.exitCode = 1;
