@@ -68,7 +68,10 @@ async function pruefen(browser, id, name, [width, height]) {
   // Nach dem Neuladen: Taler noch da, die nächsten Lose bringen nur Neues
   const vorher = await taler(), alle = [...erste];
   for (let i = 0; i < 4; i++) { await p.reload(); assert.equal(await taler(), vorher); await auflegen(); alle.push(...await formeln()); }
-  assert.equal(new Set(alle).size, 5 * PLAETZE.length, 'fünf Lose ohne Wiederholung');
+  // Reicht der Vorrat für fünf Lose, wiederholt sich nichts. Sonst (Nichtmetalle) liegen mindestens zwei andere Lose dazwischen.
+  const knapp = await p.evaluate(([id, n]) => (LOSE[id].varianten || [LOSE[id]]).some(v => [true, false].some(g => v.dinge.filter(d => d.gut === g).length < 5 * (n - 1))) && !LOSE[id].varianten, [id, PLAETZE.length]);
+  if (!knapp) assert.equal(new Set(alle).size, 5 * PLAETZE.length, 'fünf Lose ohne Wiederholung');
+  else for (let i = 0; i < 3; i++) assert.equal(new Set(alle.slice(i * PLAETZE.length, (i + 3) * PLAETZE.length)).size, 3 * PLAETZE.length, 'drei Lose hintereinander ohne Wiederholung');
 
   // Mehrere Lose: kaufen, wechseln, verschieben, voller Tisch
   for (let i = 0; i < 7; i++) { await p.click(`.los:has-text("${titel}")`); }
@@ -120,8 +123,8 @@ async function teller(browser, _, name, [width, height]) {
   assert.match(await p.textContent('.zettel'), /Kasse ist leer/); await foto('-start');
   await p.reload(); assert.match(await p.textContent('.zettel'), /Kasse ist leer/);
   await p.click('#hilfe'); assert.match(await p.textContent('.zettel'), /1 von 5/); await p.keyboard.press('Escape'); assert.match(await p.textContent('.zettel'), /Kasse ist leer/);
-  await p.click('.los:has-text("Goldmine")'); assert.match(await p.textContent('.zettel'), /fehlen noch 8 Taler/);
-  await p.click('.los:has-text("Apfelbaum")'); assert.match(await p.textContent('.zettel'), /kostet einmal 80 Taler/); await foto('-frei');
+  await p.click('.los:has-text("Goldmine")'); assert.match(await p.textContent('.zettel'), /fehlen noch 6 Taler/);
+  await p.click('.los:has-text("Apfelbaum")'); assert.match(await p.textContent('.zettel'), /kostet einmal 15 Taler/); await foto('-frei');
   await p.click('.zettel .knopf'); await p.waitForTimeout(400); await foto('-dreckig');
   const r = await p.locator('.spueltisch').boundingBox(), i = await p.locator('.teller-info').boundingBox();
   assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, 'Teller passt ins Bild');
@@ -129,14 +132,14 @@ async function teller(browser, _, name, [width, height]) {
   assert.ok(i.x >= r.x + r.width - 2 || i.y + i.height <= r.y + 2, 'Info verdeckt den Teller nicht');
   const wischen = async bis => { await p.mouse.move(r.x + r.width * .1, r.y + r.height * .1); await p.mouse.down(); for (let k = 0; k <= bis; k++) await p.mouse.move(r.x + r.width * (k % 2 ? .06 : .94), r.y + r.height * (.08 + k * .065), { steps: 5 }); await p.mouse.up(); };
   await wischen(6); assert.equal(await taler(), 0, 'halb sauber zählt nicht'); await foto('-halb');
-  for (let n = 1; n <= 3; n++) { await wischen(13); assert.equal(await taler(), n * 3); await p.waitForTimeout(1050); }
+  for (let n = 1; n <= 2; n++) { await wischen(13); assert.equal(await taler(), n * 3); await p.waitForTimeout(1050); }
   if (name === 'pc') { await p.keyboard.down(' '); await p.keyboard.down('ArrowRight'); const x = () => p.locator('.spueltisch .zeiger').evaluate(e => parseFloat(e.style.getPropertyValue('--x'))); const a = await x(); await p.waitForTimeout(400); assert.ok(await x() > a); await p.keyboard.up('ArrowRight'); await p.keyboard.up(' '); }
-  await p.click('.los:has-text("Goldmine")'); await p.waitForTimeout(350); assert.equal(await taler(), 1); assert.equal(await p.locator('.spueltisch').count(), 0);
+  await p.click('.los:has-text("Goldmine")'); await p.waitForTimeout(350); assert.equal(await taler(), 0); assert.equal(await p.locator('.spueltisch').count(), 0);
   await p.click('.los:has-text("Teller")'); assert.match(await p.textContent('.los-text'), /Erst die Lose/);
   // Falsches Feld bei fast leerer Kasse: null, nicht darunter; der Fehler zählt aber beim nächsten Treffer mit
   const f = await p.locator('.folie').boundingBox(), s = f.width / 120;
   const felder = await p.evaluate(() => [...document.querySelectorAll('.los-formel')].map((e, i) => ({ gut: LOSE.stoffe.dinge.find(d => d.f === e.dataset.f).gut, p: LOSE.stoffe.plaetze[i] })));
-  for (const [gut, soll] of [[false, 0], [true, 3]]) {
+  for (const [gut, soll] of [[false, 0], [true, 2]]) {
     const [x, y] = felder.find(e => e.gut === gut).p; await p.mouse.move(f.x + (x - 14) * s, f.y + (y - 8) * s); await p.mouse.down();
     for (let k = 0; k < 9; k++) await p.mouse.move(f.x + (x + (k % 2 ? -15 : 15)) * s, f.y + (y - 13 + k * 3.3) * s, { steps: 4 });
     await p.mouse.up(); assert.equal(await taler(), soll);
@@ -146,8 +149,9 @@ async function teller(browser, _, name, [width, height]) {
   // Freischalten
   await p.waitForTimeout(700);
   await p.evaluate(() => STAND.taler(200)); const v = await taler();
-  await p.click('.los:has-text("Apfelbaum")'); await p.click('.knopf:has-text("Freischalten")'); assert.equal(await taler(), v - 80);
-  await p.click('.knopf:has-text("Los kaufen")'); assert.equal(await taler(), v - 104); assert.equal(await p.locator('.rubbellos:not(.fliegt)').count(), 1);
+  await p.click('.los:has-text("Apfelbaum")'); await p.click('.knopf:has-text("Freischalten")'); assert.equal(await taler(), v - 15);
+  await p.click('.knopf:has-text("Los kaufen")'); assert.equal(await taler(), v - 33); assert.equal(await p.locator('.rubbellos:not(.fliegt)').count(), 1);
+  assert.ok(await p.evaluate(() => REGELN.WERTE.length === RL.themen.length), 'jedes Thema hat genau einen Wert');
   // Verbesserung kaufen
   const u = await taler(); await p.click('.verb:has-text("Münzgröße")'); assert.equal(await taler(), u - 50); assert.match(await p.textContent('.verb:has-text("Münzgröße")'), /150 Taler.*Stufe 2/);
   assert.ok(await p.locator('.verb:has-text("Glück")').isDisabled());

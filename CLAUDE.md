@@ -55,7 +55,7 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 3. Sind nur noch falsche Felder übrig: Los in den Mülleimer. Der Gewinn bleibt. Übersehene richtige Felder werden erklärt.
 4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10), außer bei einer Niete.
 5. **Lose kosten Taler**, man kann bis auf 0 fallen (nie darunter). Fehler mit leerer Kasse werden mit den nächsten Treffern verrechnet, solange Lose auf dem Tisch liegen. **Teller waschen** ist immer gratis und bringt 3 Taler je Teller.
-6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 160 %, Fehler −60 %, Bonus 200 %, Freischalten 16-mal der Wert des vorigen Loses. **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Tests simulieren verschieden starke Spieler.
+6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 120 %, Fehler −60 %, Bonus 200 %, Freischalten 3-mal der Wert des vorigen Loses. **Das ganze Spiel (22 Lose) soll etwa 30 Minuten dauern** (Test „Spieldauer“). **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Tests simulieren verschieden starke Spieler.
 7. Fragen, die nicht auf Felder passen (z. B. Gleichungen ausgleichen), werden Bonusaufgaben auf dem Los.
 8. **Abwechslung:** Jedes Los bringt andere Inhalte. `ziehen()` in `js/regeln.js` nimmt zuerst Ungesehenes, dann lange nicht Gezeigtes, und merkt sich das im Speicher. Jedes neue Los braucht einen großen Vorrat: etwa 25 richtige und 25 falsche Dinge, je mit Begründung.
 
@@ -76,6 +76,8 @@ Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rub
 | Lucky Cat | rosa, Kirschblüten, Winkekatze, 6 Pfotenfelder, Bonusfeld | Periodensystem („Glückskatze“) |
 | Two $ Win | grün, gelbe Schrift, breiter Folienstreifen, 6 eckige Felder | Isotope („Doppelglück“) |
 | Mega 777 | rot und gold, blaues Feld mit 6 runden Feldern, Bonusfeld | Protonen, Neutronen, Elektronen („Triple 7“) |
+
+Die Glückskatze fragt **nur** Metall oder Nichtmetall. Perioden und Hauptgruppen hat der Nutzer dort als verwirrend gestrichen.
 
 „Goldmine“ (Stoffe und Teilchen) ist ein eigener Entwurf, vom Nutzer bestätigt.
 

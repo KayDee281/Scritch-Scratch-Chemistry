@@ -9,11 +9,12 @@ window.REGELN = (function () {
 
   /* Preisleiter: Wert eines richtigen Feldes je Thema, vom ersten bis zum letzten Los.
      Alles andere hängt fest daran, damit jedes Los gleich fair ist:
-     Fehler −60 %, fehlerfrei +200 %, Los kaufen 160 %, freischalten 16-mal der Wert des vorigen Loses. */
-  const WERTE = [5, 15, 25, 40, 60, 90, 130, 200, 300, 450, 650, 900, 1250, 1750, 2500, 3500, 5000, 7000, 9500, 13000, 17500, 24000];
+     Fehler −60 %, fehlerfrei +200 %, Los kaufen 120 %, freischalten 3-mal der Wert des vorigen Loses.
+     So abgestimmt, dass das ganze Spiel mit 22 Losen etwa 30 Minuten dauert (Test „Spieldauer“). */
+  const WERTE = [5, 15, 25, 35, 45, 60, 75, 95, 120, 150, 190, 240, 300, 380, 480, 600, 750, 950, 1200, 1500, 1900, 2400];
   const stufe = i => {
     const w = WERTE[Math.min(i, WERTE.length - 1)];
-    return { richtig: w, falsch: -w * 3 / 5, perfekt: w * 2, preis: w * 8 / 5, frei: i ? WERTE[Math.min(i, WERTE.length) - 1] * 16 : 0 };
+    return { richtig: w, falsch: -w * 3 / 5, perfekt: w * 2, preis: w * 6 / 5, frei: i ? WERTE[Math.min(i, WERTE.length) - 1] * 3 : 0 };
   };
 
   /* Wie viele Felder richtig sind, mit Gewicht. Nur 1 Treffer = Niete: Sie bringt weniger, als das Los kostet,
@@ -30,14 +31,14 @@ window.REGELN = (function () {
   }
 
   /* Zieht n Dinge, die möglichst lange nicht dran waren: erst alle ungesehenen,
-     danach zufällig aus der länger nicht gezeigten Hälfte. reihe: gezeigte Namen, ältester zuerst. */
+     danach zufällig aus der länger nicht gezeigten Hälfte (die 10 neuesten bleiben immer draußen). reihe: gezeigte Namen, ältester zuerst. */
   function ziehen(dinge, n, reihe) {
     const neu = dinge.filter(d => !reihe.includes(d.f));
     const wahl = RL.probe(neu, Math.min(n, neu.length));
     if (wahl.length < n) {
       const alt = dinge.filter(d => reihe.includes(d.f)).sort((a, b) => reihe.indexOf(a.f) - reihe.indexOf(b.f));
       const fehlt = n - wahl.length;
-      wahl.push(...RL.probe(alt.slice(0, Math.max(fehlt, Math.floor(dinge.length / 2))), fehlt));
+      wahl.push(...RL.probe(alt.slice(0, Math.max(fehlt, Math.min(Math.floor(dinge.length / 2), dinge.length - 10))), fehlt));
     }
     return wahl;
   }

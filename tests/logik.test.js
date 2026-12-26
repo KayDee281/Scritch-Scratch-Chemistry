@@ -157,10 +157,32 @@ test('Preisleiter: fair für verschieden starke Spieler', () => {
     assert.ok(schnitt(i, felder, null) < 0, 'blind rubbeln verliert');
     assert.ok(schnitt(i, felder, .5) < 0, 'raten verliert');
     assert.ok(schnitt(i, felder, .8) > 0, 'mit 80 % geht es aufwärts');
-    assert.ok(bis(1) >= 4 && bis(1) <= 9, 'perfekt: ' + bis(1)); assert.ok(bis(.9) >= 7 && bis(.9) <= 16, '90 %: ' + bis(.9)); assert.ok(bis(.8) <= 40, '80 %: ' + bis(.8));
+assert.ok(bis(1) < bis(.9) && bis(.9) < bis(.8), 'Wissen lohnt sich');
     if (!i) console.log(felder + ' Felder, Lose bis zum nächsten: ' + [1, .9, .8].map(p => p * 100 + ' % → ' + bis(p).toFixed(1)).join(', '));
   }
   assert.ok(Math.ceil(R.stufe(0).preis / R.TELLER) <= 3, 'höchstens drei Teller bis zum ersten Los');
+});
+
+/* Geschätzt: 28 s je Los (6 Felder anschauen, rubbeln, lesen), 10 s je Teller, 6 s je Freischalten.
+   Immer das neueste bezahlbare Los. Durchgespielt = das letzte der 22 Lose ist gespielt. */
+test('Spieldauer: Wer gut aufpasst, spielt das ganze Spiel in etwa 30 Minuten durch', () => {
+  const { REGELN: R } = spiel(), letztes = R.WERTE.length - 1; // ein Wert je Thema, das prüft tests/browser.js
+  const dauer = p => {
+    let taler = 0, sek = 0, k = 0;
+    for (;;) {
+      if (k < letztes && taler >= R.stufe(k + 1).frei) { taler -= R.stufe(++k).frei; sek += 6; continue; }
+      let j = k; while (j >= 0 && taler < R.stufe(j).preis) j--;
+      if (j < 0) { taler += R.TELLER; sek += 10; continue; }
+      const s = R.stufe(j), gut = R.anzahlRichtig(6), f = Array.from({ length: 6 }, (_, i) => ({ ding: { gut: i < gut } }));
+      f.forEach(x => { x.offen = (Math.random() < p) === x.ding.gut; });
+      taler = Math.max(0, taler - s.preis + f.reduce((a, x) => a + (x.offen ? R.punkte(x.ding, s) : 0), 0) + R.abrechnen(f, s).extra); sek += 28;
+      if (j === letztes) return sek / 60;
+    }
+  };
+  const mitte = p => Array.from({ length: 400 }, () => dauer(p)).sort((a, b) => a - b)[200];
+  const [alles, gut, neun] = [1, .95, .9].map(mitte);
+  console.log('Spieldauer in Minuten: 100 % → ' + alles.toFixed(0) + ', 95 % → ' + gut.toFixed(0) + ', 90 % → ' + neun.toFixed(0));
+  assert.ok(alles >= 14 && gut <= 30 && neun >= 25 && neun <= 40, [alles, gut, neun].join(' '));
 });
 
 test('Kaufen, Freischalten, Pfand und Teller werden gespeichert', () => {
@@ -186,16 +208,10 @@ test('Wer alles weiß, macht meistens Gewinn, aber manchmal ist eine Niete dabei
   }
 });
 
-test('Glückskatze: Metalle, Perioden und Hauptgruppen stimmen', () => {
-  const { LOSE, RL } = spiel(), [metalle, lage] = LOSE.pse.varianten;
-  const NICHTMETALLE = ['H', 'He', 'C', 'N', 'O', 'F', 'Ne', 'P', 'S', 'Cl', 'Ar', 'Se', 'Br', 'Kr', 'I', 'Xe'];
-  metalle.dinge.forEach(d => assert.equal(!NICHTMETALLE.includes(d.symbol), d.gut, d.f));
-  const PERIODEN = [['H', 'He'], ['Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne'], ['Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar'], ['K', 'Ca']], ROEM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-  for (const d of lage.dinge) {
-    const p = PERIODEN.findIndex(z => z.includes(d.symbol)), hg = d.symbol === 'He' ? 7 : PERIODEN[p].indexOf(d.symbol), [was, wert] = d.name.split(' ');
-    assert.equal(was === 'Periode' ? Number(wert) === p + 1 : wert === ROEM[hg], d.gut, d.f);
-  }
-  assert.equal(lage.dinge.length, RL.elemente.length * 4);
+test('Glückskatze: fragt nur nach Metall oder Nichtmetall, und das stimmt', () => {
+  const { pse } = spiel().LOSE, NICHTMETALLE = ['H', 'He', 'C', 'N', 'O', 'F', 'Ne', 'P', 'S', 'Cl', 'Ar', 'Se', 'Br', 'Kr', 'I', 'Xe', 'Rn'];
+  assert.equal(pse.varianten, undefined);
+  pse.dinge.forEach(d => { assert.equal(!NICHTMETALLE.includes(d.symbol), d.gut, d.f); assert.ok(!/HG|Periode/.test(d.name), d.f); });
 });
 
 test('Triple 7: Teilchenzahlen stimmen', () => {

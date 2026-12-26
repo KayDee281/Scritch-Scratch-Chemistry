@@ -3,10 +3,10 @@
   'use strict';
   window.LOSE = window.LOSE || {};
 
-  // ---------- Aufgabe 1: Metall oder Nichtmetall ----------
+  // Metall oder Nichtmetall? Bewusst nur diese eine Frage (Wunsch des Nutzers)
   const LINKS = [['Li', 'Lithium'], ['Na', 'Natrium'], ['K', 'Kalium'], ['Be', 'Beryllium'], ['Mg', 'Magnesium'], ['Ca', 'Calcium'], ['Ba', 'Barium']];
   const MITTE = [['Al', 'Aluminium'], ['Fe', 'Eisen'], ['Cu', 'Kupfer'], ['Zn', 'Zink'], ['Ag', 'Silber'], ['Au', 'Gold'], ['Pb', 'Blei'], ['Sn', 'Zinn'], ['Ni', 'Nickel'], ['Co', 'Cobalt'], ['Ti', 'Titan'], ['Cr', 'Chrom'], ['Mn', 'Mangan'], ['Pt', 'Platin'], ['Hg', 'Quecksilber'], ['W', 'Wolfram']];
-  const NICHT = [['He', 'Helium', 'Edelgas'], ['Ne', 'Neon', 'Edelgas'], ['Ar', 'Argon', 'Edelgas'], ['Kr', 'Krypton', 'Edelgas'], ['Xe', 'Xenon', 'Edelgas'], ['F', 'Fluor', 'Halogen'], ['Cl', 'Chlor', 'Halogen'], ['Br', 'Brom', 'Halogen'], ['I', 'Iod', 'Halogen'],
+  const NICHT = [['He', 'Helium', 'Edelgas'], ['Ne', 'Neon', 'Edelgas'], ['Ar', 'Argon', 'Edelgas'], ['Kr', 'Krypton', 'Edelgas'], ['Xe', 'Xenon', 'Edelgas'], ['Rn', 'Radon', 'Edelgas'], ['F', 'Fluor', 'Halogen'], ['Cl', 'Chlor', 'Halogen'], ['Br', 'Brom', 'Halogen'], ['I', 'Iod', 'Halogen'],
     ['C', 'Kohlenstoff'], ['N', 'Stickstoff'], ['O', 'Sauerstoff'], ['P', 'Phosphor'], ['S', 'Schwefel'], ['Se', 'Selen']];
   const TRENNEN = { Wasserstoff: 'Wasser-<br>stoff', Kohlenstoff: 'Kohlen-<br>stoff', Stickstoff: 'Stick-<br>stoff', Sauerstoff: 'Sauer-<br>stoff', Quecksilber: 'Queck-<br>silber' };
   const ding = (gut, text) => ([s, name, extra]) => ({ f: s, symbol: s, name: TRENNEN[name] || name, klasse: TRENNEN[name] ? 'klein lang' : 'klein', gut, text: `**${name} (${s}):** ${text(extra)}` });
@@ -15,27 +15,18 @@
     .concat(NICHT.map(ding(false, x => (x ? 'ein ' + x + ', ' : '') + 'steht rechts oben. Kein Metall.')))
     .concat([{ f: 'H', symbol: 'H', name: TRENNEN.Wasserstoff, klasse: 'klein lang', gut: false, text: '**Wasserstoff (H):** steht zwar links, ist aber die Ausnahme: ein Nichtmetall.' }]);
 
-  // ---------- Aufgabe 2: Periode und Hauptgruppe der Elemente 1 bis 20 ----------
-  const lage = RL.elemente.flatMap(({ s, p, hg }) => {
-    const wo = `Zeile ${p} = Periode ${p}, Spalte ${RL.roem(hg)} = Hauptgruppe ${RL.roem(hg)}.`;
-    const d = (name, gut) => ({ f: s + ' ' + name, symbol: s, name, gut, text: `**${s}, ${name}${gut ? ':** Stimmt! ' : '?** Nein. '}${wo}` });
-    // Häufigster Fehler: Zeile und Spalte vertauscht. Sind beide gleich, eins daneben.
-    const falschHG = p !== hg ? p : hg + 1, falschP = hg !== p && hg <= 7 ? hg : p + 1;
-    return [d('Periode ' + p, true), d('HG ' + RL.roem(hg), true), d('Periode ' + falschP, false), d('HG ' + RL.roem(falschHG), false)];
-  });
-
   LOSE.pse = {
     titel: 'Glückskatze',
     bild: 'glueckskatze',
+    aufgabe: 'Rubbel nur die Metalle frei!',
+    gesucht: 'Metalle',
+    tipp: '**Metalle** stehen links und unten, **Nichtmetalle** rechts oben. Eine Ausnahme: ganz links oben.',
     plaetze: [[17, 84], [48, 84], [79, 84], [17, 113], [48, 113], [79, 113]],
     radius: 13,
     rand: '#8c3a50',
     bonus: true,
     stil: { '--titel': '#f58aa5', '--titel-tief': '#b8405f', '--titel-rand': '#6b1f35', '--titel-g': 15, '--titel-y': 5, '--aufgabe-y': 56.5, '--aufgabe-h': 8, '--aufgabe-g': 6, '--aufgabe-farbe': '#7a2540', '--aufgabe-schatten': 'transparent', '--bonus-x': 104.5, '--bonus-y': 98, '--bonus-farbe': '#7a2540' },
-    varianten: [
-      { aufgabe: 'Rubbel nur die Metalle frei!', gesucht: 'Metalle', tipp: '**Metalle** stehen links und unten, **Nichtmetalle** rechts oben. Eine Ausnahme: ganz links oben.', dinge: metalle },
-      { aufgabe: 'Rubbel nur, was stimmt!', gesucht: 'richtigen Angaben', tipp: 'Zeile = **Periode**, Spalte = **HG** (Hauptgruppe). 2: Li Be B C N O F Ne, 3: Na Mg Al Si P S Cl Ar', dinge: lage }
-    ],
+    dinge: metalle,
 
     zeichnen(r, zufall) {
       const um = '#6b2438', rosa = '#f7a8b8', creme = '#fdf0dc';
