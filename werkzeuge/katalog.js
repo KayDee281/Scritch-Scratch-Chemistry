@@ -19,7 +19,7 @@ const laeufe = (text, stil = {}) => {
     else if (t === '<sup>') hoch = true; else if (t === '</sup>') hoch = false;
     else if (t === '<sub>') tief = true; else if (t === '</sub>') tief = false;
     else if (t === '<br>') umbruch++;
-    else if (t && t[0] !== '<') { aus.push(new D.TextRun({ ...stil, text: t.replace(/&lt;/g, '<'), bold: b || stil.bold, superScript: hoch, subScript: tief, break: umbruch || undefined })); umbruch = 0; }
+    else if (t && t[0] !== '<') { aus.push(new D.TextRun({ ...stil, text: t.replace(/&lt;/g, '<').replace(/&gt;/g, '>'), bold: b || stil.bold, superScript: hoch, subScript: tief, break: umbruch || undefined })); umbruch = 0; }
   });
   return aus;
 };
@@ -93,18 +93,30 @@ function aufgabe(nr, s) {
   return aus;
 }
 
+// Zeichnung unter einem Rubbelfeld (Strichformeln)
+const feldBild = d => ((d.schild || '') + (d.symbol || '')).match(/<svg.*<\/svg>/s)?.[0];
+const felderListe = dinge => {
+  if (!feldBild(dinge[0])) return dinge.map(d => punkt(d.text));
+  const ohne = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' }, rahmen = { top: ohne, bottom: ohne, left: ohne, right: ohne, insideHorizontal: { style: D.BorderStyle.SINGLE, size: 2, color: 'DDDDDD' }, insideVertical: ohne };
+  const zelle = (breite, kinder) => new D.TableCell({ width: { size: breite, type: D.WidthType.DXA }, verticalAlign: D.VerticalAlign.CENTER, margins: { top: 40, bottom: 40 }, children: [new D.Paragraph({ spacing: { after: 0 }, children: kinder })] });
+  return [new D.Table({ width: { size: 9400, type: D.WidthType.DXA }, columnWidths: [1300, 8100], borders: rahmen, rows: dinge.map(d => { const p = bilder.get(feldBild(d)), f = 50 / p.h; return new D.TableRow({ cantSplit: true, children: [zelle(1300, [new D.ImageRun({ type: 'png', data: p.png, transformation: { width: p.b * f, height: 50 } })]), zelle(8100, laeufe(d.text))] }); }) })];
+};
+
 // ---------- Lose: alles, was unter den Rubbelfeldern stehen kann ----------
 function losInhalte() {
   const lose = RL.themen.filter(t => win.LOSE[t.id]), aus = [
     new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, pageBreakBefore: true, children: [new D.Bookmark({ id: 'lose', children: [new D.TextRun('Die Lose im Spiel')] })] }),
-    abs('', 'Diese Felder sind schon im Spiel. Bei jedem Los werden 5 oder 6 davon gezogen. Dahinter steht die Begründung, die im Spiel erscheint.')];
+    abs('', 'Diese Felder sind schon im Spiel. Bei jedem Los werden 5 bis 7 davon gezogen. Dahinter steht die Begründung, die im Spiel erscheint.')];
   lose.forEach((t, i) => {
     const l = win.LOSE[t.id], varianten = l.varianten || [l];
     aus.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: [new D.TextRun('Los ' + (i + 1) + ': ' + l.titel + ' (' + t.titel + ')')] }));
     varianten.forEach((v, k) => {
       const nr = 'L' + (i + 1) + '.' + (k + 1), atom = v.vorgabe && v.vorgabe.match(/<i>(\d+)<\/i><i>(\d+)<\/i><\/span>(\w+)<small>(.*)<\/small>/);
       aus.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_3, children: [new D.TextRun(nr + ' ' + v.aufgabe + (atom ? ' Vorgabe: ' + atom[3] + '-' + atom[1] + ' (' + atom[4] + ')' : '')), new D.TextRun({ text: '   ☐ stimmt', bold: false, color: '666666', size: 19 })] }), abs('Tipp:', v.tipp));
-      [[true, 'Richtige Felder:', '1D6B3A'], [false, 'Falsche Felder:', 'B3261E']].forEach(([gut, kopf, farbe]) => aus.push(abs(kopf, '', { keepNext: true, farbe }), ...v.dinge.filter(d => d.gut === gut).map(d => punkt(d.text))));
+      // Dieselben Felder wie in einer früheren Aufgabe des Loses, nur anders gefragt: nicht alles noch einmal aufzählen
+      const gleich = varianten.slice(0, k).findIndex(x => x.dinge.length === v.dinge.length && x.dinge.every(d => v.dinge.some(e => e.f === d.f)));
+      if (gleich >= 0) { aus.push(abs('Richtige Felder:', [...new Set(v.dinge.filter(d => d.gut).map(d => feldBild(d) ? d.text.split(/[:?]\*\*/)[0].replace('**', '') : (d.text.match(/^\*\*(.+?)[:?]\*\*/) || [, d.f])[1]))].join('  ·  '), { farbe: '1D6B3A' }), abs('Falsche Felder:', 'alle anderen aus L' + (i + 1) + '.' + (gleich + 1) + ', mit denselben Begründungen.', { farbe: 'B3261E' })); return; }
+      [[true, 'Richtige Felder:', '1D6B3A'], [false, 'Falsche Felder:', 'B3261E']].forEach(([gut, kopf, farbe]) => aus.push(abs(kopf, '', { keepNext: true, farbe }), ...felderListe(v.dinge.filter(d => d.gut === gut))));
     });
   });
   return aus;
@@ -113,6 +125,7 @@ function losInhalte() {
 (async () => {
   const themen = RL.themen.map(t => ({ t, auf: t.aufgaben.map(sammeln) }));
   themen.forEach(({ t, auf }) => { t.karten.forEach(k => merkeBild(k.bild)); auf.forEach(s => merkeBild(s.a.bild)); });
+  Object.values(win.LOSE).forEach(l => (l.varianten || [l]).forEach(v => v.dinge.forEach(d => merkeBild(feldBild(d)))));
   const b = await chromium.launch(), p = await b.newPage({ deviceScaleFactor: 2, viewport: { width: 900, height: 700 } });
   const css = fs.readFileSync(WURZEL + '/css/bilder.css', 'utf8');
   for (const h of bilder.keys()) {
@@ -125,7 +138,7 @@ function losInhalte() {
   const kinder = [
     new D.Paragraph({ heading: D.HeadingLevel.TITLE, children: [new D.TextRun('Scritch Scratch Chemistry: Fragenkatalog')] }),
     abs('', 'Alle Lernkarten und Fragen, die für das Spiel vorgesehen sind: ' + themen.length + ' Themen, ' + themen.reduce((n, x) => n + x.auf.length, 0) + ' Fragen. Von den Grundlagen bis zu den Kohlenwasserstoffen, ohne Alkohole.'),
-    abs('So kannst du prüfen:', 'Hake Stimmendes ab und ändere Falsches direkt im Text, am besten farbig. Oder schreib mir einfach die Nummer, zum Beispiel „Frage 5.3: Antwort muss … heißen“ oder „Karte 7.2 streichen“.'),
+    abs('So kannst du prüfen:', 'Schreib mir einfach die Nummer, zum Beispiel „Frage 5.3: Antwort muss … heißen“, „Karte 7.2 streichen“ oder „L12.1: Feld … ist falsch“. In der Word-Fassung kannst du auch direkt im Text ändern, am besten farbig.'),
     abs('Varianten:', 'Viele Fragen wechseln bei jedem Spielen, zum Beispiel das Element. Dann stehen alle Möglichkeiten mit Lösung dabei.', { spacing: { after: 200 } }),
     ...themen.flatMap(({ t }, i) => [
       ...(i === 0 || themen[i - 1].t.k !== t.k ? [abs('', '**Kapitel ' + t.k + ': ' + RL.kapitel.find(x => x.nr === t.k).titel + '**', { spacing: { before: 120, after: 30 } })] : []),

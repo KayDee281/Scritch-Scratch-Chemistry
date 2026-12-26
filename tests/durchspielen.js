@@ -76,8 +76,8 @@ const seite = 'file://' + path.join(__dirname, '..', 'index.html');
     const t = await p.textContent('.zettel'); if (process.env.LAUT) console.log(los.id, t.slice(0, 90)); if (/alte Fehler|alten Fehler/.test(t)) { zaehl.gelernt++; if (zaehl.gelernt === 1) await foto('fehler-weg'); }
     if (await zettel('Bonusaufgabe').count()) { await zettel('Bonusaufgabe').click(); ende = await bonus(); }
   }
-  await p.waitForTimeout(1500); await foto('ende'); assert.match(await p.textContent('.jackpot'), /Alle 10 Themen/); await p.waitForSelector('.jackpot.bereit'); await p.keyboard.press('Enter');
-  assert.equal(await p.locator('.jackpot, .blatt').count(), 0); await p.click('.d-heft'); assert.match(await p.textContent('.blatt'), /Gemeistert: 10 von 10/); await foto('heft'); await p.keyboard.press('Escape');
+  await p.waitForTimeout(1500); await foto('ende'); assert.match(await p.textContent('.jackpot'), /Alle 22 Themen/); await p.waitForSelector('.jackpot.bereit'); await p.keyboard.press('Enter');
+  assert.equal(await p.locator('.jackpot, .blatt').count(), 0); await p.click('.d-heft'); assert.match(await p.textContent('.blatt'), /Gemeistert: 22 von 22/); await foto('heft'); await p.keyboard.press('Escape');
   assert.deepEqual(fehler, []);
   console.log('Durchgespielt in', Math.round((Date.now() - beginn) / 1000), 's.', JSON.stringify(zaehl));
   console.log('Freigeschaltet:', frei.join(', ') + ' Losen. Für einen Menschen etwa', Math.round((zaehl.lose * 28 + zaehl.bonus * 25 + zaehl.karten * 13 + zaehl.teller * 10) / 60), 'Minuten bis alles gemeistert ist. Taler am Ende:', (await st()).taler);

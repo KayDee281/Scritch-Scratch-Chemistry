@@ -12,11 +12,11 @@ async function pruefen(browser, id, name, [width, height]) {
   // Eigene Fehler kämen sonst absichtlich wieder. Hier geht es um immer neue Felder.
   await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { STAND.fehler = () => []; }));
   await p.goto(seite);
-  await p.evaluate(() => localStorage.setItem('rubbellabor.v1', JSON.stringify({ taler: 5000, frei: RL.themen.map(t => t.id), lernen: Object.fromEntries(RL.themen.map(t => [t.id, { stufe: 5, gelesen: 1 }])) }))); await p.reload();
+  await p.evaluate(() => localStorage.setItem('rubbellabor.v1', JSON.stringify({ taler: 90000, frei: RL.themen.map(t => t.id), lernen: Object.fromEntries(RL.themen.map(t => [t.id, { stufe: 5, gelesen: 1 }])) }))); await p.reload();
   await p.evaluate(() => document.fonts.ready);
   assert.equal(await p.title(), 'Scritch Scratch Chemistry');
   const PLAETZE = await p.evaluate(id => LOSE[id].plaetze, id);
-  const st = await p.evaluate(id => REGELN.stufe(RL.themen.findIndex(t => t.id === id)), id), nach = 5000 - st.preis;
+  const st = await p.evaluate(id => REGELN.stufe(RL.themen.findIndex(t => t.id === id)), id), nach = 90000 - st.preis;
   const taler = async () => zahl(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, id + '-' + name + n + '.png') });
   // Ohne Super Jackpot, damit immer ein falsches Feld dabei ist. Der hat einen eigenen Test.
   const auflegen = async () => { await p.evaluate(() => { REGELN.JACKPOT.anteil = 0; }); await p.click(`.los[data-id="${id}"]`); await p.waitForTimeout(350); };
@@ -61,7 +61,8 @@ async function pruefen(browser, id, name, [width, height]) {
   if (name === 'handy') { // Fehler machen, dann das Los in den Eimer ziehen
     await rubbeln(schlecht[0], true); assert.equal(await taler(), nach + st.richtig + st.falsch);
     const e = await p.locator('.d-eimer').boundingBox();
-    await p.mouse.move(r.x + 60 * s, r.y + 15 * s); await p.mouse.down(); await p.mouse.move(e.x + e.width / 2, e.y + e.height / 3, { steps: 8 }); await p.mouse.up();
+    const griff = await p.evaluate(id => [15, 90, 120].find(y => LOSE[id].plaetze.every((_, i) => REGELN.abstand(LOSE[id], i, 60, y) > 3)), id); // neben den Feldern anfassen
+    await p.mouse.move(r.x + 60 * s, r.y + griff * s); await p.mouse.down(); await p.mouse.move(e.x + e.width / 2, e.y + e.height / 3, { steps: 8 }); await p.mouse.up();
     assert.match(await p.textContent('.zettel'), gut.length > 1 ? /Übersehen/ : /Geschafft/);
   } else {
     for (const i of gut.slice(1)) await rubbeln(i, true);
@@ -162,7 +163,7 @@ async function lernen(browser, _, name, [width, height]) {
   await los(true); assert.equal(await taler(), 16); assert.match(await p.textContent('.blatt .gewinn'), /Stufe 2/); assert.match(await p.textContent('.los[data-id="stoffe"] .stufe'), /Stufe 2/); await foto('-richtig'); await p.click('.blatt footer .knopf');
   // Letzte Bonusaufgabe des ganzen Spiels: „Alles gemeistert“
   await p.evaluate(() => { const alt = STAND.lernstand; STAND.lernstand = id => id === 'stoffe' ? alt(id) : { ...alt(id), stufe: 5 }; STAND.stufeHoch('stoffe'); STAND.stufeHoch('stoffe'); STAND.gelernt('stoffe', 'stoffe', { punkte: 22, verlauf: '1', falsch: [], richtig: [] }); RL.bonusaufgabe('stoffe', null); });
-  const kasse = await taler(); await los(true); assert.match(await p.textContent('.jackpot'), /Alle 10 Themen sind auf Stufe 5/); assert.equal(await taler(), kasse + 20); await p.waitForTimeout(1000); await foto('-gemeistert');
+  const kasse = await taler(); await los(true); assert.match(await p.textContent('.jackpot'), /Alle 22 Themen sind auf Stufe 5/); assert.equal(await taler(), kasse + 20); await p.waitForTimeout(1000); await foto('-gemeistert');
   assert.ok(await p.evaluate(() => [...document.querySelectorAll('.jackpot h2 span, .jackpot-mitte')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })), 'Schlussbild passt'); await p.keyboard.press('Enter'); assert.equal(await p.locator('.jackpot, .blatt').count(), 0);
   // Alle Karten und Aufgaben: nichts ragt seitlich heraus, jede Aufgabe lässt sich lösen
   const breit = () => p.evaluate(() => { const b = document.querySelector('.blatt-inhalt'); return b.scrollWidth > b.clientWidth + 1 || [...b.querySelectorAll('*')].some(e => !e.closest('svg') && e.getBoundingClientRect().right > b.getBoundingClientRect().right + 1); });

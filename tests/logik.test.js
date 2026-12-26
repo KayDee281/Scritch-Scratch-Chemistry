@@ -15,7 +15,7 @@ function spiel(speicher = {}, gesperrt = false) {
   };
   w.window = w; vm.createContext(w);
   const lose = fs.readdirSync(path.join(wurzel, 'lose')).filter(f => f.endsWith('.js')).map(f => 'lose/' + f);
-  for (const f of ['js/kern.js', ...lose, 'js/speicher.js', 'js/regeln.js']) vm.runInContext(fs.readFileSync(path.join(wurzel, f), 'utf8'), w, { filename: f });
+  for (const f of ['js/kern.js', 'js/bilder.js', ...lose, 'js/speicher.js', 'js/regeln.js']) vm.runInContext(fs.readFileSync(path.join(wurzel, f), 'utf8'), w, { filename: f });
   return w;
 }
 const ding = (gut, i) => ({ f: (gut ? 'g' : 'b') + i, gut });
@@ -62,7 +62,7 @@ test('Inhalte aller Lose sind vollständig und eindeutig', () => {
   for (const [id, art] of Object.entries(spiel().LOSE)) varianten(art).forEach((v, i) => {
     assert.equal(new Set(v.dinge.map(d => d.f)).size, v.dinge.length, id + i);
     assert.ok(v.dinge.filter(d => d.gut).length >= art.plaetze.length && v.dinge.filter(d => !d.gut).length >= art.plaetze.length - 1, id + i + ' hat genug Vorrat');
-    v.dinge.forEach(d => assert.ok(!/undefined|NaN|null/.test([d.text, d.f, d.symbol || '', d.name || ''].join(' ')), d.text));
+    v.dinge.forEach(d => assert.ok(!/undefined|NaN(?!O)|\bnull\b/.test([d.text, d.f, d.symbol || '', d.name || ''].join(' ')), d.text));
   });
 });
 
@@ -364,4 +364,94 @@ test('Schnelle Kohle: richtig heißt ausgeglichen, mit kleinsten ganzen Zahlen',
     if (d.gut) { const k = d.f.split(/ -> | \+ /).map(t => Number(/^\d+/.exec(t)) || 1); assert.ok(![2, 3].some(t => k.every(x => x % t === 0)), 'kleinste Zahlen: ' + d.f); }
     for (const [, n, e] of d.text.split('**')[2].split(', rechts')[0].matchAll(/(\d+) ([A-Z][a-z]?)(?![a-z])/g)) assert.equal(a[e], Number(n), d.text);
   }
+});
+
+// ---------- Fachlicher Inhalt der Lose 11 bis 22, hier unabhängig vom Los noch einmal nachgerechnet ----------
+const W = spiel(), felder = id => varianten(W.LOSE[id]).flatMap((v, i) => v.dinge.map(d => ({ ...d, v: i }))), ohneKlammern = s => s.replace(/[{}]/g, '');
+const LADUNG = { Li: 1, Na: 1, K: 1, Ag: 1, Mg: 2, Ca: 2, Ba: 2, Sr: 2, Zn: 2, Al: 3, F: -1, Cl: -1, Br: -1, I: -1, O: -2, S: -2, N: -3, NH4: 1, OH: -1, NO3: -1, CO3: -2, SO4: -2, PO4: -3 };
+const VALENZ = { H: 1, B: 3, Al: 3, C: 4, Si: 4, N: 5, P: 5, O: 6, S: 6, F: 7, Cl: 7, Br: 7, I: 7 };
+// Eine Seite einer Teilgleichung: Atome und Ladung
+const seite = s => s.split(' + ').reduce((n, t) => {
+  const [, zahl, rest] = t.trim().match(/^(\d*)\s*(.+)$/), k = Number(zahl) || 1, q = (rest.match(/\^(\d*)([+-])$/) || []), ladung = q[2] ? (Number(q[1]) || 1) * (q[2] === '+' ? 1 : -1) : 0;
+  if (rest !== 'e^-') for (const [a, m] of Object.entries(W.RL.atome(rest))) n.atome[a] = (n.atome[a] || 0) + k * m;
+  n.ladung += k * ladung; return n;
+}, { atome: {}, ladung: 0 });
+
+test('Teilgleichungen bei Redox und Elektrolyse stimmen und stehen auf der richtigen Seite', () => {
+  let n = 0;
+  for (const id of ['redox', 'elektrolyse']) for (const d of felder(id).filter(d => /->/.test(d.f + d.text))) {
+    const g = ohneKlammern(d.text.match(/\{([^}]*->[^}]*)\}/)[1]), [l, r] = g.split('->').map(x => x.trim()), a = seite(l), b = seite(r), reduktion = /e\^-/.test(l);
+    assert.deepEqual(a, b, g); assert.notEqual(reduktion, /e\^-/.test(r), g); n++;
+    assert.equal(d.gut, id === 'redox' ? (d.v === 1) === reduktion : (d.v === 0) === reduktion, id + d.v + ' ' + g);
+  }
+  assert.ok(n > 80, n + ' Teilgleichungen');
+});
+
+test('Salzformeln: nur ausgeglichene und gekürzte sind richtig', () => {
+  const pruefen = (d, text) => {
+    const t = [...d.f.matchAll(/(\((?:NH4|OH|NO3|CO3|SO4|PO4)\)|NH4|OH|NO3|CO3|SO4|PO4|[A-Z][a-z]?)(\d*)/g)].map(([, a, n]) => [a.replace(/[()]/g, ''), Number(n) || 1, a[0] === '(']);
+    assert.equal(t.length, 2, d.f); const [[k, x], [a, y]] = t;
+    const q = LADUNG[k] || { FeO: 2, FeCl2: 2, FeCl3: 3, Fe2O3: 3, CuO: 2, CuCl2: 2 }[d.f], ggt = (u, v) => v ? ggt(v, u % v) : u;
+    assert.ok(q, d.f); const klammer = t.every(([s, n, kl]) => !/\d|^OH$/.test(s) || n === 1 || kl);
+    assert.equal(d.gut, x * q + y * LADUNG[a] === 0 && ggt(x, y) === 1 && klammer, d.f);
+  };
+  felder('salze').forEach(pruefen);
+  felder('molekuelionen').filter(d => d.v === 1 && !/OH\d/.test(d.f)).forEach(pruefen);
+  assert.ok(felder('molekuelionen').filter(d => /[a-z]OH\d/.test(d.f)).every(d => !d.gut));
+});
+
+test('Strichformeln: richtig heißt, jedes Atom hat 8 Außenelektronen (H 2) und die Atomzahl stimmt', () => {
+  for (const d of felder('bindung')) {
+    const zahl = {}; d.aussen.forEach(([s]) => { zahl[s] = (zahl[s] || 0) + 1; });
+    const oktett = d.aussen.every(([s, n]) => n === (s === 'H' ? 2 : 8)), atome = JSON.stringify(Object.entries(zahl).sort()) === JSON.stringify(Object.entries(W.RL.atome(d.f.split(' ')[0])).sort());
+    assert.equal(d.gut, oktett && atome, d.f); assert.ok(!d.gut || !/fehlt ein H|muss/.test(d.text), d.text);
+  }
+});
+
+test('Formalladung und Energie: Zeichen passen zur Antwort', () => {
+  felder('formalladung').forEach(d => {
+    const [s, seiten] = d.f.split(' '), q = VALENZ[s] - [...seiten].reduce((n, z) => n + (z === 'f' ? 2 : Number(z)), 0);
+    assert.equal(d.ladung, q, d.f); assert.equal(d.gut, q === [1, 0, -1][d.v], d.f);
+  });
+  felder('energie').forEach(d => { const m = d.f.match(/ΔH [<=>] ?([+−-]?)/); if (m) assert.equal(d.gut, (d.v === 0) === (/<|−|-/.test(m[0])), d.f + ' ' + d.v); });
+});
+
+test('Molekülnamen folgen der Zahlwort-Regel', () => {
+  const WORT = ['', 'mono', 'di', 'tri', 'tetra', 'penta', 'hexa', 'hepta', 'octa', 'nona', 'deca'], VORN = { C: 'Kohlenstoff', S: 'Schwefel', N: 'Stickstoff', P: 'Phosphor', B: 'Bor', Cl: 'Chlor', Si: 'Silicium' }, HINTEN = { O: 'oxid', Cl: 'chlorid', F: 'fluorid', S: 'sulfid' };
+  let n = 0;
+  for (const d of felder('namen')) {
+    const [f, name] = d.f.split(' '), t = Object.entries(W.RL.atome(f)); if (t.length !== 2 || !VORN[t[0][0]] || !HINTEN[t[1][0]]) continue; n++;
+    const [[a, x], [b, y]] = t, vorn = x > 1 ? WORT[x] : ''; let soll = vorn + VORN[a].toLowerCase() + WORT[y] + HINTEN[b]; soll = (soll[0].toUpperCase() + soll.slice(1)).replace('monoox', 'monox');
+    assert.equal(d.gut, name === soll, d.f + ' soll ' + soll);
+  }
+  assert.ok(n > 45, n + ' Namen');
+});
+
+test('Kohlenwasserstoffe: Formeln, Namen und Isomere stimmen', () => {
+  const STAMM = ['', 'Meth', 'Eth', 'Prop', 'But', 'Pent', 'Hex', 'Hept', 'Oct', 'Non', 'Dec'], art = f => { const a = W.RL.atome(f), { C, H } = a; return Object.keys(a).length === 2 && C && H ? { 2: 'an', 0: 'en', [-2]: 'in' }[H - 2 * C] : undefined; };
+  for (const d of felder('alkane')) {
+    if (d.v === 0) { const alkan = /^C\d*H\d+$|^[A-Z]{2}\d$|\d/.test(d.f) ? art(d.f) === 'an' : d.f.endsWith('an'); assert.equal(d.gut, alkan, d.f); }
+    else { const [was, name] = d.f.replace(/^(\d+) C/, '$1C').split(' '), n = STAMM.indexOf(name.slice(0, -2)); assert.equal(d.gut, /C$/.test(was) ? parseInt(was) === n : W.RL.atome(was).C === n && art(was) === 'an', d.f); }
+  }
+  for (const d of felder('alkene')) {
+    if (d.v === 1) { const [s, p] = d.f.split('-'), n = STAMM.indexOf(s); assert.equal(d.gut, Number(p) <= n - Number(p), d.f); continue; }
+    const e = /=/.test(d.f) ? 'en' : /≡/.test(d.f) ? 'in' : /H3C/.test(d.f) ? 'an' : /\[/.test(d.f) ? (/2n\+2/.test(d.f) ? 'an' : /2n-2/.test(d.f) ? 'in' : 'en') : /\d$/.test(d.f) ? art(d.f) : d.f.slice(-2);
+    assert.ok(['an', 'en', 'in'].includes(e), d.f); assert.equal(d.gut, { 0: ['en'], 2: ['in'], 3: ['en', 'in'] }[d.v].includes(e), d.v + d.f);
+  }
+  // C-Atome im Namen zählen und die Regeln prüfen: kleinste Zahlen, eine Zahl je Gruppe, längste Kette
+  const KETTE = { propan: 3, butan: 4, pentan: 5, hexan: 6, heptan: 7, octan: 8 };
+  for (const d of felder('iupac')) {
+    const kette = Object.keys(KETTE).find(k => d.f.toLowerCase().endsWith(k)), n = KETTE[kette], arme = [...d.f.toLowerCase().slice(0, -kette.length).matchAll(/([\d,]+)-(di|tri)?(methyl|ethyl)/g)].map(([, z, m, g]) => ({ z: z.split(',').map(Number), m: { di: 2, tri: 3 }[m] || 1, g: g === 'ethyl' ? 2 : 1 }));
+    if (d.v) { const c = n + arme.reduce((s, a) => s + a.m * a.g, 0); assert.equal(d.gut, c === [0, 7, 8][d.v], d.f + ' hat ' + c); continue; }
+    const orte = arme.flatMap(a => a.z).sort(), zurueck = orte.map(z => n + 1 - z).sort(), kleinste = orte.join() <= zurueck.join();
+    assert.equal(d.gut, arme.every(a => a.z.length === a.m && a.z.every(z => z > a.g && z <= n - a.g)) && kleinste, d.f);
+    if (!d.gut) assert.ok(felder('iupac').some(x => x.v === 0 && x.gut && d.text.includes('Richtig: ' + x.f)) || /Butan|Pentan/.test(d.text), d.text);
+  }
+});
+
+test('alle 22 Themen haben ein Los mit eigenem Symbol', () => {
+  const w = spiel(); for (const f of fs.readdirSync(path.join(wurzel, 'inhalt')).sort()) vm.runInContext(fs.readFileSync(path.join(wurzel, 'inhalt', f), 'utf8'), w);
+  assert.equal(w.RL.themen.length, 22); const bilder = w.RL.themen.map(t => (assert.ok(w.LOSE[t.id], t.id), w.LOSE[t.id].bild)); assert.equal(new Set(bilder).size, 22);
+  const pixel = fs.readFileSync(path.join(wurzel, 'js/pixel.js'), 'utf8'), html = fs.readFileSync(path.join(wurzel, 'index.html'), 'utf8'); bilder.forEach(b => assert.ok(pixel.includes(b + '('), b));
+  for (const o of ['js', 'lose', 'inhalt']) fs.readdirSync(path.join(wurzel, o)).forEach(f => assert.ok(html.includes(`${o}/${f}`), f + ' ist in index.html eingebunden'));
 });

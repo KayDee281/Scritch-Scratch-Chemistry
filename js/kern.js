@@ -28,7 +28,7 @@ window.RL = { kapitel: [], themen: [] };
   };
   RL.fmt = s => String(s)
     .split(/(\{[^}]*\})/)
-    .map(t => t[0] === '{' ? RL.formel(t.slice(1, -1)) : t.replace(/</g, '&lt;').replace(/\n/g, '<br>'))
+    .map(t => t[0] === '{' ? RL.formel(t.slice(1, -1)) : t.replace(/</g, '&lt;').replace(/\n/g, '<br>').replace(/[A-Za-zÄÖÜäöü]*-?\d(,\d)*-[A-Za-zäöü]+(-[\da-z]+)*/g, '<span class="fx">$&</span>')) // Namen wie But-1-en nicht umbrechen
     .join('')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 

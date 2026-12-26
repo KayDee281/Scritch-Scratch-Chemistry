@@ -104,9 +104,9 @@
       return svg(300, 172, h, verschoben ? 'Verschobene Schichten: gleiche Ladungen stehen sich gegenüber' : 'Ionengitter: Plus und Minus wechseln sich ab');
     },
 
-    // Valenzstrichformel aus RL.molekuele
-    mol(name) {
-      const m = RL.molekuele[name]; let h = '';
+    // Valenzstrichformel aus RL.molekuele oder selbst angegeben: { a: Atome, b: Bindungen, w, h }
+    mol(name, m = RL.molekuele[name]) {
+      let h = '';
       m.b.forEach(([i, j, o]) => {
         const [, x1, y1] = m.a[i], [, x2, y2] = m.a[j], l = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / l, uy = (y2 - y1) / l;
         for (let k = 0; k < o; k++) { const d = (k - (o - 1) / 2) * 6; h += `<path d="M${x1 + ux * 13 - uy * d} ${y1 + uy * 13 + ux * d}L${x2 - ux * 13 - uy * d} ${y2 - uy * 13 + ux * d}" class="bind"/>`; }
@@ -117,6 +117,17 @@
         if (q) h += t(x + (q[1] || 17), y + (q[2] || -14), q[0], 'mittel rot');
       });
       return svg(m.w, m.h, h, 'Valenzstrichformel ' + name);
+    },
+
+    // Ein Atom mit seinen Strichen: seiten links, oben, rechts, unten. 1 bis 3 = Bindung, 'f' = freies Paar, 0 = nichts
+    lewisAtom(s, seiten) {
+      const M = 33, r = s.length > 1 ? 16 : 14; let h = t(M, M + 6.5, s, 'atom');
+      seiten.forEach((was, i) => {
+        const [ux, uy] = [[-1, 0], [0, -1], [1, 0], [0, 1]][i], strich = (x1, y1, x2, y2, k) => { h += `<path d="M${M + x1} ${M + y1}L${M + x2} ${M + y2}" class="${k}"/>`; };
+        if (was === 'f') strich(ux * r - uy * 7, uy * r - ux * 7, ux * r + uy * 7, uy * r + ux * 7, 'frei');
+        else for (let k = 0; k < was; k++) { const d = (k - (was - 1) / 2) * 5.5; strich(ux * r - uy * d, uy * r - ux * d, ux * 31 - uy * d, uy * 31 - ux * d, 'bind'); }
+      });
+      return svg(66, 66, h, 'Atom ' + s);
     },
 
     // Kohlenstoffkette mit allen H-Atomen; Mehrfachbindung nach C-Atom pos

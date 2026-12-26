@@ -10,7 +10,7 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - Vorlagenbilder des Nutzers geben Aufbau und Stimmung vor. Grafiken selbst zeichnen, nichts aus anderen Spielen übernehmen.
 - Arbeite selbstständig; frag nur bei Designfragen, Löschen oder wenn etwas Geld kostet.
 - Schreibe Tests für die Spiellogik und führe sie nach jeder Änderung aus: `node --test tests/logik.test.js`
-- Teste das Spiel wenn möglich im Browser (auch Handygröße): `node tests/browser.js` (braucht Playwright). Einzelne Teile parallel: `node tests/browser.js Bildordner lernen,geraete`. Nach größeren Änderungen einmal ganz durchspielen: `node tests/durchspielen.js Bildordner 0.92` (dauert etwa fünf Minuten, mit `handy` als drittem Wert im Hochformat).
+- Teste das Spiel wenn möglich im Browser (auch Handygröße): `node tests/browser.js` (braucht Playwright). Einzelne Teile parallel: `node tests/browser.js Bildordner lernen,geraete`. Nach größeren Änderungen einmal ganz durchspielen: `node tests/durchspielen.js Bildordner 0.92` (dauert mit allen 22 Losen etwa zehn Minuten, mit `handy` als drittem Wert im Hochformat).
 - Behebe gefundene Fehler selbst, bevor du fertig meldest.
 - Am Ende kurz: was geändert, was geprüft, was der Nutzer testen soll.
 
@@ -49,7 +49,7 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `css/bilder.css`: Farben der Chemie-Zeichnungen (Spiel und Katalog)
 - `werkzeuge/katalog.js`: erzeugt den Fragenkatalog (nur Entwicklung, nicht Teil des Spiels)
 
-Lerninhalte, **noch nicht vom Nutzer freigegeben**. Sie sind trotzdem schon im Spiel, weil der Nutzer am 26.12.2026 selbstständiges Weiterbauen gewünscht hat. Seine Korrekturen hier eintragen:
+Lerninhalte, vom Nutzer am 26.12.2026 **so übernommen, er prüft die Fragen später** anhand des Katalogs (PDF). Seine Korrekturen hier eintragen:
 - `js/kern.js`: Textformat (`{H2O}`, `{SO4^2-}`), Elementdaten, Alltagssätze zu den Elementen (`RL.fakt`), Bauhelfer für Aufgaben
 - `js/bilder.js`: Zeichnungen als SVG (Atome, Moleküle, Diagramme)
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
@@ -61,7 +61,7 @@ Lerninhalte, **noch nicht vom Nutzer freigegeben**. Sie sind trotzdem schon im S
 4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10), außer bei einer Niete. **Super Jackpot** (Wunsch des Nutzers): Bei rund 3 von 100 Losen sind alle Felder richtig. Wer alle freirubbelt, bekommt das Zehnfache eines Feldes und den Jackpot-Bildschirm (`JACKPOT`).
 5. **Lose kosten Taler**, man kann bis auf 0 fallen (nie darunter). Fehler mit leerer Kasse werden mit den nächsten Treffern verrechnet, solange Lose auf dem Tisch liegen. **Teller waschen** ist immer gratis und bringt 3 Taler je Teller.
 6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 120 %, Fehler −60 %, Bonus 200 %, Freischalten 3-mal der Wert des vorigen Loses. **Das ganze Spiel (22 Lose) soll etwa 30 Minuten dauern**, das Lesen aller Erklärungen kommt dazu (Test „Spieldauer“). **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Blind alles aufrubbeln muss immer Verlust machen, auch mit vollem Glück und Jackpots. Tests rechnen das nach und simulieren verschieden starke Spieler.
-7. **Stufen und Bonusaufgaben:** Treffer füllen den grünen Balken (`LERNSTUFEN`: 4, 9, 15, 22). Ist er voll, wartet eine Bonusaufgabe aus `inhalt/`. Richtig: Stufe hoch und Prämie (4-mal der Wert eines Feldes, nach einem Fehlversuch 2-mal). Falsch kostet nichts. Stufe 5 heißt gemeistert. **Ein neues Los gibt es erst, wenn das vorige Stufe 2 hat** (`FREI_AB`), sonst überspringt man Themen.
+7. **Stufen und Bonusaufgaben:** Treffer füllen den grünen Balken (`LERNSTUFEN`: 4, 9, 15, 22). Ist er voll, wartet eine Bonusaufgabe aus `inhalt/`. Richtig: Stufe hoch und Prämie (4-mal der Wert eines Feldes, nach einem Fehlversuch 2-mal). Falsch kostet nichts. Stufe 5 heißt gemeistert. **Ein neues Los gibt es erst, wenn das vorige Stufe 2 hat** (`FREI_AB`, vom Nutzer bestätigt), sonst überspringt man Themen.
 8. **Abwechslung:** Jedes Los bringt andere Inhalte. `ziehen()` in `js/regeln.js` nimmt zuerst Ungesehenes, dann lange nicht Gezeigtes, und merkt sich das im Speicher. Jedes neue Los braucht einen großen Vorrat: etwa 25 richtige und 25 falsche Dinge, je mit Begründung.
 
 9. **Mehrere Lose:** Mehrmals tippen kauft mehrere, höchstens 6 liegen auf dem Tisch. Eins ist groß, die anderen liegen klein verstreut und lassen sich antippen, verschieben oder in den Müll ziehen.
@@ -101,14 +101,26 @@ Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rub
 | Scratch my Back | Meer, Schildkröte, 7 Felder im Panzer | Ionen („Kratz mich!“) |
 | Sand Dollars | Strand, Metalldetektor, versetzte Sandfelder | Formeln lesen („Strandgut“) |
 | Quick Cash | orange, eine große Kupferfläche, Bonuskasten mit Stern | Reaktionsgleichungen („Schnelle Kohle“) |
+| To the Moon | Büro, Tafel mit Kurve und Rakete, fünf Bildschirme | Exotherm, endotherm („Ab zum Mond“) |
+| Thrift Store | Kleiderstange mit Vorhang, fünf Streifen, Schallplatte | Redoxreaktionen („Secondhand“) |
+| Snake Eyes | grüner Filz, sechs Würfel, gerubbelt wird die Oberseite | Salze und ihre Formeln („Würfelglück“) |
+| Berry Picking | Busch mit sieben Beeren | Molekül-Ionen („Beerenernte“) |
+| The Bomb | dunkel, grüne Anzeige, Explosion, rote und blaue Kabel, sechs Felder | Elektrolyse („Kurzschluss“) |
+| blaue Glanzfolie | eisblau, Funkeln, fünf Sternfelder | Ionengitter („Kristallklar“) |
+| Booster Pack | lila Folie, sechs Karten mit braunem Rücken | Elektronenpaarbindung („Sammelkarten“) |
+| Chemie Profi | blaugrün, sieben runde Felder, goldenes Schild | Formalladung („Chemie Profi“) |
+| Final Chance | gelbes Bonbonpapier, fünf breite Riegelstücke | Moleküle benennen („Goldriegel“) |
+| Bank Break | runde Tresortür, sechs Schlösser und ein Handrad | Alkane („Tresorknacker“) |
+| Trick or Treat | Kürbis, Mond, Schüssel mit sechs Bonbons | Alkene und Alkine („Süßes oder Saures“) |
+| Slot Machine | roter Automat mit Hebel, sechs Walzenfelder | Verzweigte Ketten („Einarmiger Bandit“) |
 
 Die Glückskatze fragt **nur** Metall oder Nichtmetall. Perioden und Hauptgruppen hat der Nutzer dort als verwirrend gestrichen.
 
 „Goldmine“ (Stoffe und Teilchen) ist ein eigener Entwurf, vom Nutzer bestätigt.
 
-**Alle Vorlagen sind aufgebraucht.** Für weitere Lose zuerst neue beim Nutzer anfordern.
+**Alle 22 Themen haben ihr Los, alle Vorlagen sind benutzt.** Für zusätzliche Lose zuerst neue Vorlagen beim Nutzer anfordern.
 
-Ein Los kann statt `aufgabe`/`dinge` mehrere `varianten` haben (je mit eigener Aufgabe, `vorgabe`, Tipp und Feldern), die sich abwechseln. `form: 'eck'` macht eckige Felder, `radius: [b, h]` Rechtecke, `formen` beliebige Vielecke (Panzer), `folie(r)` zeichnet eine eigene Rubbelfolie, `ding.male(r, x, y)` ein Bild ins Feld, `ding.schild` ist fertiger Text, `bonus: true` zeigt den Bonus auf dem Los.
+Ein Los kann statt `aufgabe`/`dinge` mehrere `varianten` haben (je mit eigener Aufgabe, `vorgabe`, Tipp und Feldern), die sich abwechseln. `form: 'eck'` macht eckige Felder, `radius: [b, h]` Rechtecke, `formen` beliebige Vielecke (Panzer), `folie(r)` zeichnet eine eigene Rubbelfolie, `ding.male(r, x, y)` ein Bild ins Feld, `ding.schild` ist fertiger Text (Klassen für Schriftgrößen stehen in `css/style.css` bei „Lose 11 bis 22“), `bonus: true` zeigt den Bonus auf dem Los.
 
 Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil` die Farben und Lage von Titel und Aufgabe selbst fest.
 
@@ -116,13 +128,13 @@ Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil
 - [x] Untergrund, Gegenstände, Leisten
 - [x] Erstes Los „Goldmine“ zum Testen
 - [x] Look, Rubbelgefühl und Taler vom Nutzer bestätigt
-- [ ] Fragenkatalog: Freigabe des Nutzers einarbeiten
+- [ ] Fragenkatalog: Korrekturen des Nutzers einarbeiten (PDF am 26.12.2026 geschickt)
 - [x] Zweites Los „Apfelbaum“
 - [x] Preisleiter, Lose kaufen und freischalten, Teller waschen
-- [x] Lose 3 bis 5: „Glückskatze“, „Triple 7“, „Doppelglück“ (Inhalte noch nicht freigegeben)
-- [x] Lose 6 bis 10: „Mini Disco“, „Adventskalender“, „Kratz mich!“, „Strandgut“, „Schnelle Kohle“ (Inhalte noch nicht freigegeben)
+- [x] Lose 3 bis 5: „Glückskatze“, „Triple 7“, „Doppelglück“
+- [x] Lose 6 bis 10: „Mini Disco“, „Adventskalender“, „Kratz mich!“, „Strandgut“, „Schnelle Kohle“
 - [x] Super Jackpot
-- [ ] Lose 11 bis 22 (braucht neue Vorlagen). Ihre Erklärkarten und Aufgaben sind fertig und getestet, sie erscheinen von selbst, sobald das Los da ist.
+- [x] Lose 11 bis 22: „Ab zum Mond“ bis „Einarmiger Bandit“. **Alle 22 Themen sind spielbar.** Der Nutzer hat diese Lose noch nicht gesehen.
 - [x] Stufen, Erklärkarten vor dem Üben, Lernheft, Fehler wiederholen
 - [x] Upgrades Münzgröße, Rubbelkraft und Glück
 - [x] Geräte und Bonusaufgaben
