@@ -1,4 +1,4 @@
-/* Spielt jedes Los in fünf Bildschirmgrößen durch, mehrere gleichzeitig. Braucht Playwright: node tests/browser.js [Ordner für Bilder] */
+/* Spielt jedes Los in fünf Bildschirmgrößen durch, mehrere gleichzeitig. Braucht Playwright: node tests/browser.js [Ordner für Bilder] [Lose, z. B. pse,teller] */
 'use strict';
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), path = require('path'), os = require('os');
 const seite = 'file://' + path.join(__dirname, '..', 'index.html'), ordner = process.argv[2];
@@ -7,16 +7,16 @@ const GROESSEN = { handy: [390, 844], kleinesHandy: [320, 568], handyQuer: [844,
 const zahl = t => Number(t.replace(/\D/g, ''));
 
 async function pruefen(browser, id, name, [width, height]) {
-  const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = [];
+  const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = []; p.setDefaultTimeout(6000);
   p.on('pageerror', e => fehler.push(e.message)); p.on('console', m => m.type() === 'error' && fehler.push(m.text()));
   await p.goto(seite);
-  await p.evaluate(() => localStorage.setItem('rubbellabor.v1', JSON.stringify({ taler: 5000, frei: ['symbole'] }))); await p.reload(); await p.evaluate(() => document.fonts.ready);
+  await p.evaluate(() => localStorage.setItem('rubbellabor.v1', JSON.stringify({ taler: 5000, frei: RL.themen.map(t => t.id) }))); await p.reload(); await p.evaluate(() => document.fonts.ready);
   assert.equal(await p.title(), 'Scritch Scratch Chemistry');
   const { titel, PLAETZE } = await p.evaluate(id => ({ titel: LOSE[id].titel, PLAETZE: LOSE[id].plaetze }), id);
   const st = await p.evaluate(id => REGELN.stufe(RL.themen.findIndex(t => t.id === id)), id), nach = 5000 - st.preis;
   const taler = async () => zahl(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, id + '-' + name + n + '.png') });
   const auflegen = async () => { await p.click(`.los:has-text("${titel}")`); await p.waitForTimeout(350); };
-  const formeln = () => p.$$eval('.los-formel', e => e.map(x => x.dataset.f));
+  const formeln = () => p.evaluate(() => RL.grossesLos().felder.map(f => (RL.grossesLos().v.vorgabe || RL.grossesLos().v.aufgabe) + f.ding.f));
   await foto('-start');
   await auflegen();
   const r = await p.locator('.folie').boundingBox(), s = r.width / 120;
@@ -27,21 +27,25 @@ async function pruefen(browser, id, name, [width, height]) {
   assert.deepEqual(await p.evaluate(id => {
     const t = document.querySelector('.los-text'), alt = t.innerHTML, f = document.querySelector('.los-formel'), altF = f.innerHTML, s = document.querySelector('.folie').getBoundingClientRect().width / 120, zu = [];
     const breit = LOSE[id].radius * 2;
-    for (const d of LOSE[id].dinge) {
-      t.innerHTML = RL.fmt(d.text); const b = document.createRange(); b.selectNodeContents(t);
-      if (b.getBoundingClientRect().height > t.clientHeight + 1) zu.push('Text ' + d.f);
+    const passt = (html, was) => { RL.hinweis(html); if (t.scrollHeight > t.clientHeight + 1) zu.push('Text ' + was + ' ' + t.scrollHeight + '/' + t.clientHeight); };
+    const alle = LOSE[id].varianten || [LOSE[id]], klasse = f.className;
+    alle.forEach((v, i) => passt('<b>Ring, ring!</b> ' + RL.fmt(v.tipp), 'Tipp ' + i));
+    for (const d of alle.flatMap(v => v.dinge)) {
+      passt(RL.fmt(d.text), d.f); f.className = 'los-formel ' + (d.symbol ? 'paar ' + (d.klasse || '') : '');
       f.innerHTML = d.symbol ? `<b>${d.symbol}</b><span>${d.name}</span>` : RL.formel(d.f); if (f.offsetWidth > breit * s) zu.push('Formel ' + d.f);
     }
-    t.innerHTML = alt; f.innerHTML = altF; return zu;
+    RL.hinweis(alt); f.innerHTML = altF; f.className = klasse;
+    for (const q of ['.los-titel', '.los-aufgabe', '.los-bonus', '.los-vorgabe']) { const e = document.querySelector(q); if (e) { const b = document.createRange(); b.selectNodeContents(e); if (b.getBoundingClientRect().width > (q === '.los-bonus' ? 19 : 112) * s) zu.push('zu breit ' + q); } }
+    return zu;
   }, id), []);
 
   const rubbeln = async (i, ganz) => {
     const X = r.x + PLAETZE[i][0] * s, Y = r.y + PLAETZE[i][1] * s;
-    await p.mouse.move(X - 14 * s, Y - 8 * s); await p.mouse.down();
+    await p.mouse.move(X - 11 * s, Y - 8 * s); await p.mouse.down();
     for (let k = 0; k < (ganz ? 9 : 3); k++) await p.mouse.move(X + (k % 2 ? -15 : 15) * s, Y + (-13 + k * 3.3) * s, { steps: 4 });
     await p.mouse.up();
   };
-  const erste = await formeln(), istGut = await p.evaluate(([id, f]) => f.map(x => LOSE[id].dinge.find(d => d.f === x).gut), [id, erste]);
+  const erste = await formeln(), istGut = await p.evaluate(() => RL.grossesLos().felder.map(f => f.ding.gut));
   const alleFelder = PLAETZE.map((_, i) => i), gut = alleFelder.filter(i => istGut[i]), schlecht = alleFelder.filter(i => !istGut[i]);
 
   await rubbeln(schlecht[0], false); assert.equal(await taler(), nach, 'Anrubbeln kostet nichts');
@@ -103,10 +107,19 @@ async function pruefen(browser, id, name, [width, height]) {
 
 // Von null anfangen: Teller waschen, Los kaufen, pleite gehen, wieder spülen
 async function teller(browser, _, name, [width, height]) {
-  const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = [];
+  const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = []; p.setDefaultTimeout(6000);
   p.on('pageerror', e => fehler.push(e.message));
   await p.goto(seite); await p.evaluate(() => document.fonts.ready);
   const taler = async () => zahl(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, 'teller-' + name + n + '.png') });
+  // Spielerklärung beim ersten Start: durchblättern, danach nur noch über den Knopf
+  for (let i = 1; i <= 5; i++) {
+    assert.match(await p.textContent('.zettel'), new RegExp(i + ' von 5')); await p.waitForTimeout(60);
+    assert.ok(await p.evaluate(() => { const z = document.querySelector('.zettel'); return z.scrollHeight <= z.clientHeight + 1; }), 'Seite ' + i + ' passt ohne Scrollen'); await foto('-regeln' + i);
+    await p.click('.zettel .knopf:last-of-type');
+  }
+  assert.match(await p.textContent('.zettel'), /Kasse ist leer/); await foto('-start');
+  await p.reload(); assert.match(await p.textContent('.zettel'), /Kasse ist leer/);
+  await p.click('#hilfe'); assert.match(await p.textContent('.zettel'), /1 von 5/); await p.keyboard.press('Escape'); assert.match(await p.textContent('.zettel'), /Kasse ist leer/);
   await p.click('.los:has-text("Goldmine")'); assert.match(await p.textContent('.zettel'), /fehlen noch 8 Taler/);
   await p.click('.los:has-text("Apfelbaum")'); assert.match(await p.textContent('.zettel'), /kostet einmal 80 Taler/); await foto('-frei');
   await p.click('.zettel .knopf'); await p.waitForTimeout(400); await foto('-dreckig');
@@ -135,6 +148,9 @@ async function teller(browser, _, name, [width, height]) {
   await p.evaluate(() => STAND.taler(200)); const v = await taler();
   await p.click('.los:has-text("Apfelbaum")'); await p.click('.knopf:has-text("Freischalten")'); assert.equal(await taler(), v - 80);
   await p.click('.knopf:has-text("Los kaufen")'); assert.equal(await taler(), v - 104); assert.equal(await p.locator('.rubbellos:not(.fliegt)').count(), 1);
+  // Verbesserung kaufen
+  const u = await taler(); await p.click('.verb:has-text("Münzgröße")'); assert.equal(await taler(), u - 50); assert.match(await p.textContent('.verb:has-text("Münzgröße")'), /150 Taler.*Stufe 2/);
+  assert.ok(await p.locator('.verb:has-text("Glück")').isDisabled());
   assert.deepEqual(fehler, []);
   await c.close();
 }
@@ -143,7 +159,8 @@ async function teller(browser, _, name, [width, height]) {
   const browser = await chromium.launch();
   const p = await browser.newPage(); await p.goto(seite);
   const ids = await p.evaluate(() => Object.keys(LOSE)); await p.close();
-  const faelle = [...ids, 'teller'].flatMap(id => Object.keys(GROESSEN).map(n => [id, n])), erg = [], schub = Math.max(4, Math.min(15, 4 * os.cpus().length));
+  const nur = process.argv[3]; // z. B. pse: nur dieses Los testen
+  const faelle = [...ids, 'teller'].filter(id => !nur || nur.split(',').includes(id)).flatMap(id => Object.keys(GROESSEN).map(n => [id, n])), erg = [], schub = Math.max(4, Math.min(15, 4 * os.cpus().length));
   for (let i = 0; i < faelle.length; i += schub) erg.push(...await Promise.allSettled(faelle.slice(i, i + schub).map(([id, n]) => (id === 'teller' ? teller : pruefen)(browser, id, n, GROESSEN[n]))));
   erg.forEach((e, i) => console.log(e.status === 'fulfilled' ? 'ok     ' : 'FEHLER ', faelle[i].join(' '), e.reason ? e.reason.message : ''));
   await browser.close();

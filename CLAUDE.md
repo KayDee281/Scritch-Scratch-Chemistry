@@ -31,11 +31,12 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `js/untergrund.js`: zeichnet Wand und Holztisch im Pixel-Look um das Element `#tisch`
 
 - `js/pixel.js`: Pixelzeichner für Gegenstände und Symbole (`PIXEL.bild('telefon')`)
-- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Upgrades kaufen fehlt noch.
+- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Münzgröße und Rubbelkraft sind kaufbar, die Wirkung von „Glück“ muss der Nutzer noch entscheiden.
 - `js/speicher.js`: Taler und Rekorde in `localStorage` (`STAND`)
 - `js/regeln.js`: reine Spiellogik (`REGELN`): ziehen, werten, abrechnen. Neue Logik hierher, mit Test.
 - `js/teller.js`: Nebenjob Teller waschen (`RL.teller`)
 - `js/los.js`: Spielmechanik eines Loses (auflegen, rubbeln, werten, Telefon, Mülleimer, Tastatur)
+- `js/erklaerung.js`: Spielerklärung (fünf Seiten), beim ersten Start automatisch, danach über den Knopf „?“
 - `lose/*.js`: je Los eine Datei mit Titel, Aufgabe, Tipp, Feldern und Zeichnung (`LOSE[themaId]`). Ein Thema ohne Los erscheint als „Gesperrt“.
 - `tests/`: `logik.test.js` (Spiellogik, Inhalte), `browser.js` (ganzes Spiel in fünf Bildschirmgrößen)
 - `fonts/`: Pixelify Sans (OFL)
@@ -72,11 +73,15 @@ Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rub
 | Vorlage | Aufbau | Benutzt für |
 |---|---|---|
 | Apple Tree | Himmel, Baum, 5 runde Felder in der Krone | Elementsymbole („Apfelbaum“) |
-| Lucky Cat | rosa, Kirschblüten, Winkekatze, 6 Pfotenfelder, Bonusfeld | frei |
-| Two $ Win | grün, gelbe Schrift, breiter Folienstreifen, 3 eckige Felder | frei |
-| Mega 777 | rot und gold, blaues Feld mit 6 runden Feldern, Bonusfeld | frei |
+| Lucky Cat | rosa, Kirschblüten, Winkekatze, 6 Pfotenfelder, Bonusfeld | Periodensystem („Glückskatze“) |
+| Two $ Win | grün, gelbe Schrift, breiter Folienstreifen, 6 eckige Felder | Isotope („Doppelglück“) |
+| Mega 777 | rot und gold, blaues Feld mit 6 runden Feldern, Bonusfeld | Protonen, Neutronen, Elektronen („Triple 7“) |
 
 „Goldmine“ (Stoffe und Teilchen) ist ein eigener Entwurf, vom Nutzer bestätigt.
+
+**Alle Vorlagen sind aufgebraucht.** Für weitere Lose zuerst neue beim Nutzer anfordern.
+
+Ein Los kann statt `aufgabe`/`dinge` mehrere `varianten` haben (je mit eigener Aufgabe, `vorgabe`, Tipp und Feldern), die sich abwechseln. `form: 'eck'` macht eckige Felder, `bonus: true` zeigt den Bonus auf dem Los.
 
 Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil` die Farben und Lage von Titel und Aufgabe selbst fest.
 
@@ -87,8 +92,10 @@ Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil
 - [ ] Fragenkatalog: Freigabe des Nutzers einarbeiten
 - [x] Zweites Los „Apfelbaum“
 - [x] Preisleiter, Lose kaufen und freischalten, Teller waschen
-- [ ] Weitere Lose, Stufen
+- [x] Lose 3 bis 5: „Glückskatze“, „Triple 7“, „Doppelglück“ (Inhalte noch nicht freigegeben)
+- [ ] Weitere Lose (braucht neue Vorlagen), Stufen
 - [ ] Erklärkarten vor dem Üben
-- [ ] Upgrades kaufen, Geräte
+- [x] Upgrades Münzgröße und Rubbelkraft
+- [ ] Upgrade „Glück“ (Wirkung mit dem Nutzer klären), Geräte
 - [ ] Bonusaufgaben
-- [ ] **Spielerklärung ganz am Anfang**: Spielprinzip mit allen Regeln, beim ersten Start automatisch, später erneut aufrufbar
+- [x] **Spielerklärung ganz am Anfang**: Spielprinzip mit allen Regeln, beim ersten Start automatisch, später erneut aufrufbar

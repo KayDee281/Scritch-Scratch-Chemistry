@@ -1,7 +1,10 @@
 /* Regeln: reine Spiellogik ohne Seite und Zeichnung. Getestet in tests/logik.test.js */
 window.REGELN = (function () {
   'use strict';
-  const GANZ = .78; // ab diesem Anteil gilt ein Feld als freigerubbelt
+  const GANZ = .78; // ab diesem Anteil gilt ein Feld als freigerubbelt (ohne Verbesserung)
+  // Verbesserungen: Preis je Stufe. Münzgröße macht die Münze breiter, Rubbelkraft lässt Felder früher aufspringen.
+  const VERBESSERN = [50, 150, 450, 1350, 4000];
+  const muenzRadius = stufe => 5 + stufe * .8;
   const TELLER = 3; // Lohn für einen sauberen Teller
 
   /* Preisleiter: Wert eines richtigen Feldes je Thema, vom ersten bis zum letzten Los.
@@ -41,11 +44,24 @@ window.REGELN = (function () {
 
   // Mindestens ein richtiges und ein falsches Feld, in zufälliger Reihenfolge
   function zusammenstellen(dinge, reihe, felder) {
-    const n = anzahlRichtig(felder);
-    return RL.mischen(ziehen(dinge.filter(d => d.gut), n, reihe).concat(ziehen(dinge.filter(d => !d.gut), felder - n, reihe)));
+    const gut = dinge.filter(d => d.gut), n = Math.min(anzahlRichtig(felder), gut.length);
+    return RL.mischen(ziehen(gut, n, reihe).concat(ziehen(dinge.filter(d => !d.gut), felder - n, reihe)));
   }
 
-  const istFrei = (weg, voll) => weg / voll >= GANZ;
+  /* Inhalt für ein neues Los. Ein Los hat eine feste Aufgabe oder mehrere varianten, die sich abwechseln.
+     Das Gedächtnis (STAND) sorgt dafür, dass sich Varianten und Felder möglichst spät wiederholen. */
+  function neuesLos(id, art, stand) {
+    let v = art, merk = id;
+    if (art.varianten) {
+      const [w] = ziehen(art.varianten.map((_, i) => ({ f: String(i) })), 1, stand.gesehen(id + '#'));
+      stand.merken(id + '#', [w.f]); v = art.varianten[w.f]; merk = id + '#' + w.f;
+    }
+    const dinge = zusammenstellen(v.dinge, stand.gesehen(merk), art.plaetze.length);
+    stand.merken(merk, dinge.map(d => d.f));
+    return { v, dinge };
+  }
+
+  const istFrei = (weg, voll, kraft = 0) => weg / voll >= GANZ - kraft * .04;
   const punkte = (ding, s) => ding.gut ? s.richtig : s.falsch;
 
   // felder: [{ ding, offen }]
@@ -63,5 +79,5 @@ window.REGELN = (function () {
     return summe >= 0 ? { taler: summe, schuld: 0 } : { taler: 0, schuld: -summe };
   }
 
-  return { TELLER, WERTE, TREFFER, stufe, anzahlRichtig, verrechnen, ziehen, zusammenstellen, istFrei, punkte, abrechnen };
+  return { TELLER, VERBESSERN, muenzRadius, WERTE, TREFFER, stufe, anzahlRichtig, verrechnen, ziehen, zusammenstellen, neuesLos, istFrei, punkte, abrechnen };
 })();

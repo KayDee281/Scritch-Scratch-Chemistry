@@ -6,7 +6,8 @@ const WURZEL = path.join(__dirname, '..'), ziel = process.argv[2];
 
 const win = {}, ctx = vm.createContext({ window: win, Math });
 Object.defineProperty(ctx, 'RL', { get: () => win.RL });
-['js/kern.js', 'js/bilder.js', ...fs.readdirSync(WURZEL + '/inhalt').sort().map(f => 'inhalt/' + f)]
+Object.defineProperty(ctx, 'LOSE', { get: () => win.LOSE });
+['js/kern.js', 'js/bilder.js', ...fs.readdirSync(WURZEL + '/inhalt').sort().map(f => 'inhalt/' + f), ...fs.readdirSync(WURZEL + '/lose').sort().map(f => 'lose/' + f)]
   .forEach(f => vm.runInContext(fs.readFileSync(path.join(WURZEL, f), 'utf8'), ctx, f));
 const RL = win.RL;
 
@@ -92,6 +93,23 @@ function aufgabe(nr, s) {
   return aus;
 }
 
+// ---------- Lose: alles, was unter den Rubbelfeldern stehen kann ----------
+function losInhalte() {
+  const lose = RL.themen.filter(t => win.LOSE[t.id]), aus = [
+    new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, pageBreakBefore: true, children: [new D.Bookmark({ id: 'lose', children: [new D.TextRun('Die Lose im Spiel')] })] }),
+    abs('', 'Diese Felder sind schon im Spiel. Bei jedem Los werden 5 oder 6 davon gezogen. Dahinter steht die Begründung, die im Spiel erscheint.')];
+  lose.forEach((t, i) => {
+    const l = win.LOSE[t.id], varianten = l.varianten || [l];
+    aus.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: [new D.TextRun('Los ' + (i + 1) + ': ' + l.titel + ' (' + t.titel + ')')] }));
+    varianten.forEach((v, k) => {
+      const nr = 'L' + (i + 1) + '.' + (k + 1), atom = v.vorgabe && v.vorgabe.match(/<i>(\d+)<\/i><i>(\d+)<\/i><\/span>(\w+)<small>(.*)<\/small>/);
+      aus.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_3, children: [new D.TextRun(nr + ' ' + v.aufgabe + (atom ? ' Vorgabe: ' + atom[3] + '-' + atom[1] + ' (' + atom[4] + ')' : '')), new D.TextRun({ text: '   ☐ stimmt', bold: false, color: '666666', size: 19 })] }), abs('Tipp:', v.tipp));
+      [[true, 'Richtige Felder:', '1D6B3A'], [false, 'Falsche Felder:', 'B3261E']].forEach(([gut, kopf, farbe]) => aus.push(abs(kopf, '', { keepNext: true, farbe }), ...v.dinge.filter(d => d.gut === gut).map(d => punkt(d.text))));
+    });
+  });
+  return aus;
+}
+
 (async () => {
   const themen = RL.themen.map(t => ({ t, auf: t.aufgaben.map(sammeln) }));
   themen.forEach(({ t, auf }) => { t.karten.forEach(k => merkeBild(k.bild)); auf.forEach(s => merkeBild(s.a.bild)); });
@@ -114,6 +132,7 @@ function aufgabe(nr, s) {
       new D.Paragraph({ indent: { left: 300 }, spacing: { after: 20 }, children: [new D.InternalHyperlink({ anchor: 'thema' + (i + 1), children: [new D.TextRun({ text: 'Thema ' + (i + 1) + ': ' + t.titel, color: '1F5A6B', underline: {} })] })] })
     ])
   ];
+  kinder.push(abs('', '**Zum Schluss**', { spacing: { before: 120, after: 30 } }), new D.Paragraph({ indent: { left: 300 }, children: [new D.InternalHyperlink({ anchor: 'lose', children: [new D.TextRun({ text: 'Die Lose im Spiel', color: '1F5A6B', underline: {} })] })] }));
   let kap = -1;
   themen.forEach(({ t, auf }, i) => {
     const n = i + 1;
@@ -125,6 +144,7 @@ function aufgabe(nr, s) {
     kinder.push(new D.Paragraph({ heading: D.HeadingLevel.HEADING_3, children: [new D.TextRun('Merksätze zu Thema ' + n)] }), ...t.merke.map(m => punkt(m)));
     auf.forEach((s, j) => kinder.push(...aufgabe(n + '.' + (j + 1), s)));
   });
+  kinder.push(...losInhalte());
   const kopf = (size, before, after, color) => ({ run: { font: 'Arial', size, bold: true, color }, paragraph: { spacing: { before, after }, keepNext: true } });
   const doc = new D.Document({
     title: 'Scritch Scratch Chemistry: Fragenkatalog', features: { updateFields: false },

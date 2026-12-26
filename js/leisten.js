@@ -5,9 +5,9 @@
   const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
 
   const VERBESSERUNGEN = [
-    { bild: 'muenze', name: 'Münzgröße', preis: 50 },
-    { bild: 'kraft', name: 'Rubbelkraft', preis: 50 },
-    { bild: 'glueck', name: 'Glück', preis: 100 }
+    { bild: 'muenze', name: 'Münzgröße', was: 'muenze' },
+    { bild: 'kraft', name: 'Rubbelkraft', was: 'kraft' },
+    { bild: 'glueck', name: 'Glück' } // Wirkung noch offen, Nutzer fragen
   ];
 
   ['telefon', 'waschbecken'].forEach(n => $('.d-' + n).append(PIXEL.bild(n)));
@@ -51,16 +51,24 @@
   // ---------- Verbesserungen ----------
   VERBESSERUNGEN.forEach(v => {
     const li = neu('li'), k = neu('button', 'verb'), text = neu('span', 'text');
-    v.schild = neu('span', 'preis', v.preis + ' Taler');
-    text.append(neu('span', 'name', v.name), v.schild, neu('span', 'stufe', 'Stufe 1'));
+    v.schild = neu('span', 'preis', 'kommt noch');
+    v.stufe = neu('span', 'stufe', v.was ? '' : '\u00a0'); v.knopf = k;
+    text.append(neu('span', 'name', v.name), v.schild, v.stufe);
     k.append(PIXEL.bild(v.bild), text);
-    k.disabled = true; // Kaufen kommt in einem späteren Schritt
+    k.disabled = true;
+    k.addEventListener('click', () => { const preis = REGELN.VERBESSERN[STAND.stand[v.was]]; if (STAND.stand.taler >= preis) STAND.verbessern(v.was, preis); });
     li.append(k); $('#verbesserungen').append(li);
   });
 
   STAND.beiAenderung(s => {
     $('#taler b').textContent = zahl(s.taler);
-    VERBESSERUNGEN.forEach(v => v.schild.classList.toggle('teuer', s.taler < v.preis));
+    VERBESSERUNGEN.filter(v => v.was).forEach(v => {
+      const preis = REGELN.VERBESSERN[s[v.was]];
+      v.schild.textContent = preis ? zahl(preis) + ' Taler' : 'fertig';
+      v.stufe.textContent = 'Stufe ' + (s[v.was] + 1);
+      v.schild.classList.toggle('teuer', s.taler < preis);
+      v.knopf.disabled = !(s.taler >= preis);
+    });
   });
 
   // ---------- Reiter ----------

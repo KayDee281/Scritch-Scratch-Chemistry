@@ -20,31 +20,41 @@ function spiel(speicher = {}, gesperrt = false) {
 }
 const ding = (gut, i) => ({ f: (gut ? 'g' : 'b') + i, gut });
 
+const varianten = art => art.varianten || [art];
+
 test('jedes Los hat lauter verschiedene Felder, mindestens 1 richtiges und 1 falsches', () => {
   const w = spiel();
   for (const [id, art] of Object.entries(w.LOSE)) for (let i = 0; i < 500; i++) {
-    const d = w.REGELN.zusammenstellen(art.dinge, w.STAND.gesehen(id), art.plaetze.length); w.STAND.merken(id, d.map(x => x.f));
-    const gut = d.filter(x => x.gut).length;
-    assert.equal(new Set(d.map(x => x.f)).size, art.plaetze.length);
-    assert.ok(gut >= 1 && d.length - gut >= 1);
+    const { v, dinge: d } = w.REGELN.neuesLos(id, art, w.STAND), gut = d.filter(x => x.gut).length;
+    assert.ok(v.aufgabe && v.tipp && v.gesucht, id);
+    assert.equal(new Set(d.map(x => x.f)).size, art.plaetze.length, id);
+    assert.ok(gut >= 1 && d.length - gut >= 1, id);
   }
 });
 
-test('keine Wiederholung, solange es Ungesehenes gibt, danach mindestens 3 Lose Abstand', () => {
+test('zwischen zwei gleichen Feldern liegen mindestens zwei andere Lose, und alles kommt vor', () => {
   const w = spiel();
   for (const [id, art] of Object.entries(w.LOSE)) {
-    const zuletzt = {}, vorrat = g => art.dinge.filter(d => d.gut === g).length, gezeigt = { true: 0, false: 0 };
-    for (let i = 0; i < 2000; i++) {
-      const d = w.REGELN.zusammenstellen(art.dinge, w.STAND.gesehen(id), art.plaetze.length); w.STAND.merken(id, d.map(x => x.f));
-      for (const g of [true, false]) {
-        const teil = d.filter(x => x.gut === g);
-        if (gezeigt[g] + teil.length <= vorrat(g)) teil.forEach(x => assert.equal(zuletzt[x.f], undefined, x.f + ' zu früh wieder da'));
-        gezeigt[g] += teil.length;
-      }
-      d.forEach(x => { if (x.f in zuletzt) assert.ok(i - zuletzt[x.f] >= 3, x.f + ' nach ' + (i - zuletzt[x.f])); zuletzt[x.f] = i; });
+    const zuletzt = {}, vorrat = varianten(art).reduce((n, v) => n + v.dinge.length, 0);
+    for (let i = 0; i < 3000; i++) {
+      const { v, dinge } = w.REGELN.neuesLos(id, art, w.STAND);
+      dinge.forEach(x => { const k = varianten(art).indexOf(v) + ':' + x.f; if (k in zuletzt) assert.ok(i - zuletzt[k] >= 3, id + ' ' + k + ' nach ' + (i - zuletzt[k])); else assert.ok(i < 400, 'zu spät neu: ' + k); zuletzt[k] = i; });
     }
-    assert.equal(Object.keys(zuletzt).length, art.dinge.length, 'alles kommt vor');
+    assert.equal(Object.keys(zuletzt).length, vorrat, id + ': alles kommt vor');
   }
+});
+
+test('Ungesehenes kommt zuerst', () => {
+  const w = spiel(), art = w.LOSE.stoffe, gesehen = new Set();
+  for (let i = 0; i < 5; i++) w.REGELN.neuesLos('stoffe', art, w.STAND).dinge.forEach(d => { assert.ok(!gesehen.has(d.f)); gesehen.add(d.f); });
+});
+
+test('Inhalte aller Lose sind vollständig und eindeutig', () => {
+  for (const [id, art] of Object.entries(spiel().LOSE)) varianten(art).forEach((v, i) => {
+    assert.equal(new Set(v.dinge.map(d => d.f)).size, v.dinge.length, id + i);
+    assert.ok(v.dinge.filter(d => d.gut).length >= art.plaetze.length - 1 && v.dinge.filter(d => !d.gut).length >= art.plaetze.length - 1, id + i + ' hat genug Vorrat');
+    v.dinge.forEach(d => assert.ok(!/undefined|NaN|null/.test([d.text, d.f, d.symbol || '', d.name || ''].join(' ')), d.text));
+  });
 });
 
 test('ziehen klappt auch mit knappem Vorrat', () => {
@@ -104,9 +114,9 @@ test('Goldmine: jede Formel passt zu ihrer Einordnung, Zeichnung und Erklärung'
 });
 
 test('Rubbelfelder überlappen nicht und liegen auf dem Los', () => {
-  for (const [id, { plaetze, radius }] of Object.entries(spiel().LOSE)) plaetze.forEach(([x, y], i) => {
+  for (const [id, { plaetze, radius, form }] of Object.entries(spiel().LOSE)) plaetze.forEach(([x, y], i) => {
     assert.ok(x - radius >= 2 && x + radius <= 118 && y - radius >= 5 && y + radius <= 126, id + ' Feld ' + i);
-    plaetze.slice(i + 1).forEach(([a, b]) => assert.ok(Math.hypot(a - x, b - y) >= 2 * radius + 3, id + ' Feld ' + i));
+    plaetze.slice(i + 1).forEach(([a, b]) => assert.ok((form === 'eck' ? Math.max(Math.abs(a - x), Math.abs(b - y)) : Math.hypot(a - x, b - y)) >= 2 * radius + 3, id + ' Feld ' + i));
   });
 });
 
@@ -174,4 +184,39 @@ test('Wer alles weiß, macht meistens Gewinn, aber manchmal ist eine Niete dabei
     }
     assert.ok(gewinn / n > .77 && gewinn / n < .83, felder + ': ' + gewinn / n);
   }
+});
+
+test('Glückskatze: Metalle, Perioden und Hauptgruppen stimmen', () => {
+  const { LOSE, RL } = spiel(), [metalle, lage] = LOSE.pse.varianten;
+  const NICHTMETALLE = ['H', 'He', 'C', 'N', 'O', 'F', 'Ne', 'P', 'S', 'Cl', 'Ar', 'Se', 'Br', 'Kr', 'I', 'Xe'];
+  metalle.dinge.forEach(d => assert.equal(!NICHTMETALLE.includes(d.symbol), d.gut, d.f));
+  const PERIODEN = [['H', 'He'], ['Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne'], ['Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar'], ['K', 'Ca']], ROEM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+  for (const d of lage.dinge) {
+    const p = PERIODEN.findIndex(z => z.includes(d.symbol)), hg = d.symbol === 'He' ? 7 : PERIODEN[p].indexOf(d.symbol), [was, wert] = d.name.split(' ');
+    assert.equal(was === 'Periode' ? Number(wert) === p + 1 : wert === ROEM[hg], d.gut, d.f);
+  }
+  assert.equal(lage.dinge.length, RL.elemente.length * 4);
+});
+
+test('Triple 7: Teilchenzahlen stimmen', () => {
+  for (const d of spiel().LOSE.teilchen.dinge) {
+    const [, A, Z] = d.symbol.match(/<i>(\d+)<\/i><i>(\d+)<\/i>/).map(Number), [, zahl, t] = d.f.match(/ (\d+)([pne])$/);
+    assert.equal(Number(zahl) === (t === 'n' ? A - Z : Z), d.gut, d.f);
+  }
+});
+
+test('Doppelglück: Isotope haben gleiche Protonen- und andere Neutronenzahl', () => {
+  for (const v of spiel().LOSE.isotope.varianten) {
+    const [, A, Z] = v.vorgabe.match(/<i>(\d+)<\/i><i>(\d+)<\/i>/).map(Number);
+    for (const d of v.dinge) { const [, p, n] = d.f.match(/^(\d+)p(\d+)n$/).map(Number); assert.equal(p === Z, d.gut, d.f); if (d.gut) assert.notEqual(n, A - Z); }
+  }
+});
+
+test('Verbesserungen: Preise steigen, Wirkung bleibt im Rahmen, wird gespeichert', () => {
+  const s = {}, w = spiel(s), R = w.REGELN;
+  R.VERBESSERN.forEach((p, i) => { if (i) assert.ok(p > R.VERBESSERN[i - 1]); });
+  assert.equal(R.muenzRadius(0), 5); assert.ok(R.muenzRadius(5) <= 9);
+  assert.equal(R.istFrei(77, 100, 0), false); assert.equal(R.istFrei(77, 100, 1), true); assert.equal(R.istFrei(50, 100, 5), false, 'halb angerubbelt bleibt immer kostenlos');
+  w.STAND.taler(60); w.STAND.verbessern('muenze', 50); w.STAND.erklaert();
+  const n = spiel(s).STAND.stand; assert.equal(n.taler, 10); assert.equal(n.muenze, 1); assert.equal(n.erklaert, 1);
 });

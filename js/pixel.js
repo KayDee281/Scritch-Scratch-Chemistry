@@ -9,11 +9,18 @@ window.PIXEL = (function () {
       b, h, f,
       punkt(x, y, c) { if (x >= 0 && y >= 0 && x < b && y < h) f[y * b + x] = c; return R; },
       wo(test, c) { for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) if (test(x + .5, y + .5, f[y * b + x])) f[y * b + x] = c; return R; },
-      eck(x0, y0, x1, y1, c) { return R.wo((x, y) => x > x0 && x < x1 && y > y0 && y < y1, c); },
-      rund(x0, y0, x1, y1, r, c) { return R.wo((x, y) => { const dx = Math.max(x0 + r - x, x - x1 + r, 0), dy = Math.max(y0 + r - y, y - y1 + r, 0); return x > x0 && x < x1 && y > y0 && y < y1 && dx * dx + dy * dy <= r * r; }, c); },
-      oval(cx, cy, rx, ry, c) { return R.wo((x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, c); },
+      // wie wo(), aber nur im Ausschnitt um die Form: viel schneller
+      im(x0, y0, x1, y1, test, c) {
+        const xe = Math.min(b, Math.ceil(x1)), ye = Math.min(h, Math.ceil(y1)), xa = Math.max(0, Math.floor(x0));
+        for (let y = Math.max(0, Math.floor(y0)); y < ye; y++) for (let x = xa; x < xe; x++) if (test(x + .5, y + .5)) f[y * b + x] = c;
+        return R;
+      },
+      eck(x0, y0, x1, y1, c) { return R.im(x0, y0, x1, y1, (x, y) => x > x0 && x < x1 && y > y0 && y < y1, c); },
+      rund(x0, y0, x1, y1, r, c) { return R.im(x0, y0, x1, y1, (x, y) => { const dx = Math.max(x0 + r - x, x - x1 + r, 0), dy = Math.max(y0 + r - y, y - y1 + r, 0); return x > x0 && x < x1 && y > y0 && y < y1 && dx * dx + dy * dy <= r * r; }, c); },
+      oval(cx, cy, rx, ry, c) { return R.im(cx - rx, cy - ry, cx + rx, cy + ry, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1, c); },
       vieleck(p, c) {
-        return R.wo((x, y) => { let drin = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, d] = p[i], [e, g] = p[j]; if ((d > y) !== (g > y) && x < (e - a) * (y - d) / (g - d) + a) drin = !drin; } return drin; }, c);
+        const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+        return R.im(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), (x, y) => { let drin = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, d] = p[i], [e, g] = p[j]; if ((d > y) !== (g > y) && x < (e - a) * (y - d) / (g - d) + a) drin = !drin; } return drin; }, c);
       },
       // Umriss um alles bisher Gezeichnete
       umriss(c) {
@@ -76,6 +83,9 @@ window.PIXEL = (function () {
     apfelbaum() { return losBild('#8fd3f7', '#1c4a1e', r => r.eck(2, 15, 16, 18, '#6cb83a').eck(8, 11, 11, 17, '#7a4526').oval(9, 8.5, 6, 5, '#2f8a2c').oval(6.5, 8, 1.4, 1.4, '#e3222b').oval(11.5, 9.5, 1.4, 1.4, '#e3222b').oval(10, 5.5, 1.2, 1.2, '#e3222b')); },
     teller() { return Raster(20, 20).oval(10, 10, 9, 9, '#f5f0e4').wo((x, y) => { const d = Math.hypot(x - 10, y - 10); return d > 6.6 && d < 8; }, '#3f66c4').oval(8, 9, 2.6, 2.4, '#f0c4aa').oval(12, 11.5, 2.4, 2, '#e9c48e').umriss('#2a2850'); },
     schwamm() { return Raster(20, 20).vieleck([[7, 2], [17, 5], [13, 18], [3, 15]], '#f7e23c').vieleck([[3, 13], [13.6, 16], [13, 18], [3, 15]], '#c9a91c').oval(9, 7, 1.1, 1.1, '#cfae1e').oval(13, 9, 1.3, 1.1, '#cfae1e').oval(8, 12, 1.2, 1, '#cfae1e').oval(12, 13, .9, .9, '#cfae1e').umriss('#2b2108'); },
+    glueckskatze() { return losBild('#fbd0d8', '#8c3a50', r => r.vieleck([[5, 9], [5, 4], [9, 7]], '#fffaf0').vieleck([[13, 9], [13, 4], [9, 7]], '#fffaf0').oval(9, 10, 5, 4.2, '#fffaf0').eck(6, 9, 8, 10, '#6b2438').eck(10, 9, 12, 10, '#6b2438').eck(6, 14, 12, 15.5, '#c22d3c').eck(8, 15, 10, 17, '#ffd23f')); },
+    triple7() { return losBild('#c9222c', '#5b3606', r => { [3, 7, 11].forEach(x => r.eck(x, 6, x + 3, 8, '#ffd95c').vieleck([[x + 1.6, 8], [x + 3, 8], [x + 2, 14], [x + .4, 14]], '#ffd95c')); r.eck(2, 3, 16, 4, '#f2c14a').eck(2, 16, 16, 17, '#f2c14a'); }); },
+    doppelglueck() { return losBild('#3f8a3a', '#0f3a1c', r => r.eck(3, 4, 15, 8, '#b9dced').oval(6, 13, 3, 3, '#e0b04a').oval(12, 13, 3, 3, '#e0b04a').oval(6, 13, 1.4, 1.4, '#fff6c2').oval(12, 13, 1.4, 1.4, '#fff6c2')); },
     los1() { return losBild('#4fb0c6', '#10394a', r => r.oval(9, 10, 5, 5, '#10394a').oval(9, 10, 4, 4, '#4fb0c6').oval(9, 10, 1.6, 1.6, '#10394a')); },
     los2() { return losBild('#e2743d', '#5b1d10', r => r.vieleck([[10, 4], [5, 11], [8.4, 11], [7, 16], [13, 9], [9.6, 9], [11, 4]], '#5b1d10')); },
     los3() { return losBild('#7cc46a', '#1d4a23', r => r.vieleck([[9, 4.5], [14, 7.5], [14, 12.5], [9, 15.5], [4, 12.5], [4, 7.5]], '#1d4a23').vieleck([[9, 7], [12, 8.6], [12, 11.4], [9, 13], [6, 11.4], [6, 8.6]], '#7cc46a')); },
@@ -109,8 +119,8 @@ window.PIXEL = (function () {
     r.eck(6, 97, 17, 111, '#232b3b').vieleck([[1, 103 + p], [6, 99 + p], [16, 102 + p], [11, 107 + p]], '#93adba').vieleck([[1, 103 + p], [11, 107 + p], [11, 109 + p], [1, 105 + p]], '#5c7689');
     // Deckel: flach, halb oder ganz aufgeklappt
     if (!auf) {
-      mantel(26, 9, 39, 44, x => blech(x + 1)); r.oval(cx, 39, 26, 9, '#a9c1cc').oval(cx, 39.4, 24, 7.6, '#7f9cab');
-      r.wo((x, y) => imOval(x, y, cx, 39.4, 20, 5.6) && !imOval(x, y, cx + 3, 40.6, 20, 5.6), '#c3d6de'); kante(26, 9, 44, um);
+      mantel(26, 9, 42, 50, x => blech(x + 1)); r.oval(cx, 42, 26, 9, '#a9c1cc').oval(cx, 42.4, 24, 7.6, '#7f9cab');
+      r.wo((x, y) => imOval(x, y, cx, 42.4, 20, 5.6) && !imOval(x, y, cx + 3, 43.6, 20, 5.6), '#c3d6de'); kante(26, 9, 50, um);
     } else {
       r.eck(44, 38, 51, 47, '#232b3b').eck(46, 40, 49, 45, '#46526a');
       const [X, Y, A, Q, W, dx, dy] = auf === 1 ? [32, 28, 25, 9, .42, 1.5, -3.5] : [42, 20, 23, 13.5, .92, 3.6, -2.6];
