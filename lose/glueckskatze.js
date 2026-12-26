@@ -25,7 +25,7 @@
     radius: 13,
     rand: '#8c3a50',
     bonus: true,
-    stil: { '--titel': '#f58aa5', '--titel-tief': '#b8405f', '--titel-rand': '#6b1f35', '--titel-g': 15, '--titel-y': 5, '--aufgabe-y': 56.5, '--aufgabe-h': 8, '--aufgabe-g': 6, '--aufgabe-farbe': '#7a2540', '--aufgabe-schatten': 'transparent', '--bonus-x': 104.5, '--bonus-y': 98, '--bonus-farbe': '#7a2540' },
+    stil: { '--titel': '#ffe1e9', '--titel-tief': '#b8405f', '--titel-rand': '#6b1f35', '--titel-g': 15, '--titel-y': 5, '--aufgabe-y': 56.5, '--aufgabe-h': 8, '--aufgabe-g': 6, '--aufgabe-farbe': '#7a2540', '--aufgabe-schatten': 'transparent', '--bonus-x': 104.5, '--bonus-y': 98, '--bonus-farbe': '#7a2540' },
     dinge: metalle,
 
     zeichnen(r, zufall) {

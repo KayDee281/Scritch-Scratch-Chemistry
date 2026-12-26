@@ -32,7 +32,7 @@
     feld: ['#eef6fa', '#c3dbe6'],
     bonus: true,
     stil: {
-      '--titel': '#24506f', '--titel-g': 20, '--titel-y': 9, '--titel-x': 5, '--titel-b': 80, '--titel-dreh': '-5deg',
+      '--titel': '#143650', '--titel-g': 20, '--titel-y': 9, '--titel-x': 5, '--titel-b': 80, '--titel-dreh': '-5deg',
       '--titel-schatten': '0 calc(var(--s) * 1) 0 #e2e543, calc(var(--s) * 1) calc(var(--s) * 1) 0 #e2e543, calc(var(--s) * 1.6) calc(var(--s) * 1.8) 0 #b9bd24',
       '--aufgabe-y': 55, '--aufgabe-h': 9, '--aufgabe-b': 94, '--aufgabe-g': 6.6, '--aufgabe-farbe': '#ffffff', '--aufgabe-schatten': '#24506f',
       '--bonus-x': 105, '--bonus-y': 103, '--bonus-farbe': '#24506f'

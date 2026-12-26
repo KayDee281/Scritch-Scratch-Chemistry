@@ -55,17 +55,18 @@
 
   // Plätze der wartenden Lose: Mitte in Anteilen des Tisches, Drehung in Grad
   const SEITLICH = [[.1, .3, -9], [.89, .56, 8], [.12, .74, 6], [.88, .84, -7], [.2, .52, 13], [.8, .7, -12]];
+  const RAND = [[.1, .3, -6], [.9, .38, 6], [.1, .48, 5], [.9, .6, -6], [.1, .66, -4], [.9, .74, 5]]; // Handy hochkant: über dem breiten Textfeld
   const OBEN = [[.38, .13, -7], [.62, .16, 6], [.09, .48, 8], [.91, .5, -9], [.09, .78, -6], [.91, .8, 7]];
 
   // Großes Los in die Mitte, die anderen klein drumherum
   function anordnen() {
     if (!stapel.length) return;
     const t = tisch.getBoundingClientRect(), hoch = innerHeight >= innerWidth, dpr = devicePixelRatio || 1;
-    const klein = innerHeight < (hoch ? 640 : 480); // wenig Platz: das Los darf über die Tischkante ragen
+    const klein = innerHeight <= (hoch ? 750 : 480); // wenig Platz: das Los darf über die Tischkante ragen
     const platzH = klein ? (hoch ? t.height + 8 : innerHeight - 10) : t.height - (hoch ? 30 : 12);
-    const s0 = Math.min((t.width - 8) / B, platzH / H, 6), s = dpr > 1 ? s0 : Math.floor(s0 * 2) / 2;
+    const s0 = Math.min((t.width - (hoch ? klein ? 76 : 58 : 8)) / B, platzH / H, 6), s = dpr > 1 ? s0 : Math.floor(s0 * 2) / 2;
     const links = (t.width - B * s) / 2, oben = hoch && !klein ? t.height - H * s - 4 : (t.height - H * s) / 2;
-    const plaetze = hoch && !klein && H * s < t.height * .78 ? OBEN : SEITLICH, k = t.width * (hoch ? .21 : .16) / (B * s);
+    const plaetze = hoch && !klein && H * s < t.height * .78 ? OBEN : hoch ? RAND : SEITLICH, k = t.width * (hoch ? .21 : .16) / (B * s);
     stapel.forEach(l => {
       const st = l.wurzel.style;
       st.setProperty('--s', s + 'px'); st.left = links + 'px'; st.top = oben + 'px';

@@ -1,6 +1,15 @@
 @font-face {
-  font-family: 'Pixelify Sans';
-  src: url('../fonts/pixelify-sans.woff2') format('woff2');
+  font-family: 'Jersey 10';
+  src: url('../fonts/jersey-10.woff2') format('woff2');
+  font-weight: 100 900; /* nur ein Schnitt, der Browser soll keinen fetten erfinden */
+  size-adjust: 136%;    /* so groß wie eine normale Schrift */
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('../fonts/jersey-15.woff2') format('woff2');
+  font-weight: 100 900;
+  size-adjust: 132%;
   font-display: swap;
 }
 
@@ -35,8 +44,8 @@ html, body {
   overflow: hidden;
   background: var(--nacht);
   color: var(--text);
-  font-family: 'Pixelify Sans', ui-monospace, monospace;
-  font-variant-ligatures: none; /* „fi“ ist in der Pixelschrift schlecht lesbar */
+  /* Pixelschrift für Überschriften, Knöpfe und Leisten, nie unter 12 px. Lange Erklärungen und Formeln stehen in system-ui. */
+  font-family: 'Jersey 15', system-ui, sans-serif;
   line-height: 1.2;
   user-select: none;
   -webkit-user-select: none;
@@ -118,6 +127,8 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   width: calc(var(--s) * var(--titel-b, 120));
   transform: rotate(var(--titel-dreh, 0deg));
   text-align: center;
+  font-family: 'Jersey 10', monospace;
+  font-weight: 400;
   font-size: calc(var(--s) * var(--titel-g, 22));
   line-height: 1;
   color: var(--titel, #ffd84a);
@@ -130,6 +141,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   display: grid;
   place-items: center;
   font-size: calc(var(--s) * var(--aufgabe-g, 6.6));
+  line-height: 1.1;
   color: var(--aufgabe-farbe, #fff3d6);
   text-shadow: 0 calc(var(--s) * .6) 0 var(--aufgabe-schatten, #3a1f08);
 }
@@ -156,7 +168,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 .los-formel.zeilen .fx { display: block; }
 /* Lose 11 bis 22 */
 .los-formel.zeilen.schirm { font-size: calc(var(--s) * 5.1); line-height: 1.3; }
-.los-formel.kurve { width: calc(var(--s) * 30); padding: 0; display: flex; justify-content: space-between; font: 600 calc(var(--s) * 3.4)/1 system-ui, sans-serif; transform: translate(-50%, calc(var(--s) * 7)); }
+.los-formel.kurve { width: calc(var(--s) * 32); padding: 0; display: flex; justify-content: space-between; font: 700 calc(var(--s) * 3.5)/1 system-ui, sans-serif; transform: translate(-50%, calc(var(--s) * 7)); }
 .los-formel.kurve i { font-style: normal; }
 .los-formel.stoff { transform: translate(-50%, calc(-50% + var(--s) * 13)); }
 .los-formel.zeilen.stoff { font-size: calc(var(--s) * 5.8); line-height: 1.25; }
@@ -190,18 +202,20 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 .los-formel.paar.mittel { transform: translate(-50%, -50%); padding: 0; }
 .los-formel.paar.mittel.eng b { font-size: calc(var(--s) * 5.9); }
 .los-formel.paar.klein { padding: 0; }
-.los-formel.paar.klein span { font-size: calc(var(--s) * 4.3); text-align: center; }
+.los-formel.paar.klein span { font-size: calc(var(--s) * 4.6); text-align: center; }
 .los-formel.paar.lang b { font-size: calc(var(--s) * 10); }
 .los-formel.paar.lang span { line-height: 1.1; }
 .nuklid { display: inline-grid; justify-items: end; vertical-align: middle; margin-right: .08em; }
 .los-formel .nuklid, .nuklid { font: inherit; }
 .nuklid i { font-style: normal; font-size: .52em; line-height: 1; }
+.los-formel.gross .nuklid i { font-size: .62em; }
 .los-vorgabe { left: calc(var(--s) * 27); width: calc(var(--s) * 66); top: calc(var(--s) * 28); height: calc(var(--s) * 23); display: flex; align-items: center; justify-content: center; font: 700 calc(var(--s) * 15)/1 system-ui, sans-serif; color: #123047; }
 .los-vorgabe small { margin-left: .5em; font-size: .47em; }
 .los-bonus { left: calc(var(--s) * var(--bonus-x)); top: calc(var(--s) * var(--bonus-y)); transform: translate(-50%, -50%); display: grid; justify-items: center; font: 700 calc(var(--s) * 4.6)/1.3 system-ui, sans-serif; color: var(--bonus-farbe); }
 .los-bonus b { font-size: 1.35em; }
 .los-formel sub { font-size: .7em; line-height: 0; }
 .los-text {
+  text-wrap: balance;
   left: calc(var(--s) * 15);
   top: calc(var(--s) * 129);
   width: calc(var(--s) * 90);
@@ -215,7 +229,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 .los-text sub { line-height: 0; }
 .flug {
   z-index: 2;
-  font: 700 calc(var(--s) * 13)/1.2 ui-monospace, Menlo, Consolas, monospace;
+  font: 700 calc(var(--s) * 13)/1.2 'Jersey 15', system-ui, sans-serif;
   text-shadow: 0 0 calc(var(--s) * 1) #000, 0 calc(var(--s) * 1) 0 #000;
   animation: flug 1.8s ease-out forwards;
 }
@@ -245,7 +259,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   border-radius: 6px;
   font: 500 max(12.5px, .95rem)/1.35 system-ui, sans-serif;
 }
-.teller-info h2 { font: 500 1.25rem/1.2 'Pixelify Sans', monospace; }
+.teller-info h2 { font: 400 1.3rem/1.2 'Jersey 15', system-ui, sans-serif; }
 .teller-info p { margin-top: .35rem; }
 .teller-info b { color: #9dff8a; }
 @media (max-aspect-ratio: 1/1) {
@@ -272,8 +286,8 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   border: 3px solid #2b1a10;
   box-shadow: 5px 6px 0 rgb(30 16 10 / .4);
 }
-.zettel h1 { font: 500 2rem/1.1 'Pixelify Sans', monospace; }
-.zettel h2 { font: 500 1.9rem/1.2 'Pixelify Sans', monospace; }
+.zettel h1 { font: 400 2rem/1.1 'Jersey 10', monospace; }
+.zettel h2 { font: 400 1.8rem/1.2 'Jersey 15', system-ui, sans-serif; }
 .zettel p, .zettel ul { margin-top: .5rem; }
 .zettel li { margin-top: .3rem; }
 .summe { font-size: 1.5rem; font-weight: 700; }
@@ -281,7 +295,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 .knopf {
   margin-top: 1rem;
   padding: .55em 1.3em;
-  font: 500 1.35rem 'Pixelify Sans', monospace;
+  font: 400 1.35rem/1.2 'Jersey 15', system-ui, sans-serif;
   color: #2b1a10;
   background: linear-gradient(#ffd64a 50%, #f0b323 50%);
   border: 3px solid #7a4a10;
@@ -297,7 +311,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 .erklaerung .tasten { font-size: .88em; color: #6b5138; }
 #hilfe {
   position: fixed; left: calc(var(--links) + 6px); top: 9px; width: 36px; height: 36px;
-  font: 500 1.4rem/1 'Pixelify Sans', monospace; color: #fff; background: var(--petrol); border: 2px solid var(--petrol-hell); border-radius: 6px;
+  font: 400 1.5rem/1 'Jersey 15', system-ui, sans-serif; color: #fff; background: var(--petrol); border: 2px solid var(--petrol-hell); border-radius: 6px;
 }
 #hilfe:hover { filter: brightness(1.2); }
 @media (max-aspect-ratio: 1/1) { #hilfe { left: 50%; top: 4px; transform: translateX(-50%); } }
@@ -377,17 +391,16 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 .los.zu .text { align-items: center; font-size: 1.15rem; }
 
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15em; }
-.preis, .stufe { font-size: 1rem; }
-.preis { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; } /* Ziffern der Pixelschrift sind klein schlecht lesbar */
+.name, .preis, .stufe { font-size: max(13px, 1rem); }
 .los .preis { color: var(--gold); }
 .los .preis.teuer { color: var(--teuer); }
-.thema { font-size: .85rem; color: #c9c6d2; }
+.thema { font-size: max(12.5px, .9rem); color: #d6d3de; }
 .los:not(.zu):hover { background: #1f2d3b; }
 .los .stufe { display: flex; align-items: center; gap: .5em; }
 .los .stufe i { flex: 1; height: 5px; background: #173a1a; }
 .los .stufe i::before { content: ''; display: block; width: 0; height: 100%; background: var(--gruen); }
 
-#taler b { font-family: ui-monospace, Menlo, Consolas, monospace; }
+#taler b { font-weight: 400; }
 
 /* ---------- Rechte Leiste ---------- */
 #rechts {
@@ -416,7 +429,8 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   :root { font-size: 11.5px; }
   .verb { padding: .2em .5em; }
   .verb .text { gap: 0; }
-  .los { min-height: 3.7rem; }
+  .los { min-height: 3.7rem; padding: .4em; gap: .4em; }
+  .los .pixel { --g: 1px; }
   #rechts { top: 4px; }
   #t-verb { font-size: 1.2rem; }
   .pixel { --g: 1.5px; }
@@ -426,8 +440,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 
 /* ---------- Hochformat (Handy): Upgrades oben, Lose unten ---------- */
 @media (max-aspect-ratio: 1/1) {
-  .preis, .stufe { font-size: .88rem; }
-  :root { --oben: 158px; --unten: 262px; --links: 22px; --rechts: 22px; font-size: 14px; }
+  :root { --oben: 158px; --unten: 222px; --links: 22px; --rechts: 22px; font-size: 14px; }
 
   #rechts { top: 46px; left: 8px; right: 8px; width: auto; }
   #t-verb { position: absolute; top: -40px; right: 0; border-bottom: 3px solid var(--petrol-hell); border-radius: 4px; font-size: 1.2rem; }
@@ -476,13 +489,27 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 }
 
 /* Niedrige Handys im Hochformat: mehr Platz für den Tisch */
-@media (max-aspect-ratio: 1/1) and (max-height: 640px) {
+@media (max-aspect-ratio: 1/1) and (max-height: 750px) {
   :root { --oben: 128px; --unten: 160px; }
   .d-waschbecken { display: none; }
   .d-telefon { --g: 1.1px; top: 112px; right: 6px; }
   .teller-info { left: 28px; width: calc(100% - 90px); }
-  .d-eimer { --g: 1.2px; bottom: 98px; }
-  .los-text { left: calc(var(--s) * 3); top: calc(var(--s) * 126); width: calc(var(--s) * 114); height: calc(var(--s) * 31); padding: 0 4px; line-height: 1.15; background: #f4e6c8; border: 2px solid #c08a4d; }
+  .d-eimer { --g: .85px; bottom: 98px; }
+}
+
+/* Handys: Der Text bekommt ein eigenes, breiteres Feld, sonst wäre die Schrift zu klein zum Lesen */
+@media (max-width: 599px) and (max-aspect-ratio: 1/1), (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .los-text { --b: min(var(--s) * 136, 100vw - 16px); left: calc(var(--s) * 60 - var(--b) / 2); top: calc(var(--s) * 126); width: var(--b); height: calc(var(--s) * 33); padding: 0 5px; font-size: 14px; line-height: 1.18; background: #fffaf0; border: 2px solid #7a4a10; border-radius: 4px; }
+}
+@media (max-width: 370px) and (max-aspect-ratio: 1/1) { #hilfe { left: 56%; } }
+@media (max-width: 599px) and (max-aspect-ratio: 1/1) and (max-height: 750px) { .los-text { height: calc(var(--s) * 36); } }
+@media (max-width: 599px) and (max-aspect-ratio: 1/1) and (max-height: 640px) {
+  .los-text { left: calc(var(--s) * -27); width: calc(var(--s) * 148); height: calc(var(--s) * 37); }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .zettel { width: min(92%, 30rem); max-height: 92%; top: 50%; padding: .8rem 1rem; }
+  .zettel h1 { font-size: 1.5rem; }
+  .zettel .knopf { margin-top: .7rem; }
 }
 
 /* ---------- Super Jackpot ---------- */
@@ -492,13 +519,13 @@ body:has(.jackpot) .zettel { visibility: hidden; }
 .jackpot canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .jackpot-mitte { position: relative; text-align: center; color: #fff; padding: 0 3vw; font: 500 max(15px, 1.2rem)/1.3 system-ui, sans-serif; }
 .jackpot-mitte p { text-shadow: 0 0 6px #120c22, 0 2px 0 #120c22, 0 0 14px #120c22; }
-.jackpot h2 { --g: min(12.5vw, 19vh); font: 500 var(--g)/1.05 'Pixelify Sans', monospace; letter-spacing: .02em; margin-bottom: .12em; text-shadow: calc(var(--g) * .03) calc(var(--g) * .03) 0 #000, calc(var(--g) * .06) calc(var(--g) * .06) 0 #000, calc(var(--g) * .09) calc(var(--g) * .09) 0 #000; }
+.jackpot h2 { --g: min(12.5vw, 19vh); font: 400 var(--g)/1.05 'Jersey 10', monospace; letter-spacing: .02em; margin-bottom: .12em; text-shadow: calc(var(--g) * .03) calc(var(--g) * .03) 0 #000, calc(var(--g) * .06) calc(var(--g) * .06) 0 #000, calc(var(--g) * .09) calc(var(--g) * .09) 0 #000; }
 .jackpot.lang h2 { --g: min(9.8vw, 19vh); }
 .jackpot h2 span { display: inline-block; white-space: nowrap; }
 .jackpot h2 i { display: inline-block; font-style: normal; animation: jackpot-fall .55s cubic-bezier(.3, 1.6, .5, 1) backwards, jackpot-huepf 1.6s ease-in-out infinite; animation-delay: calc(var(--n) * 45ms), calc(.9s + var(--n) * 70ms); }
 @keyframes jackpot-fall { from { transform: translateY(-70vh) rotate(-25deg); opacity: 0; } }
 @keyframes jackpot-huepf { 50% { transform: translateY(-.07em); } }
-.jackpot .jackpot-summe { font: 700 min(8vw, 11vh, 3.6rem)/1.2 ui-monospace, Menlo, Consolas, monospace; color: #ffd84a; min-height: 1.2em; margin-top: .1em; }
+.jackpot .jackpot-summe { font: 700 min(8vw, 11vh, 3.6rem)/1.2 'Jersey 15', system-ui, sans-serif; color: #ffd84a; min-height: 1.2em; margin-top: .1em; }
 .jackpot .knopf { margin-top: .5rem; opacity: .45; transition: opacity .3s; }
 .jackpot.bereit .knopf { opacity: 1; }
 @media (max-aspect-ratio: 1/1) { .jackpot h2 { --g: min(21vw, 13vh); } .jackpot.lang h2 { --g: min(14.5vw, 13vh); } .jackpot h2 span { display: block; } }
@@ -517,7 +544,6 @@ body:has(.jackpot) .zettel { visibility: hidden; }
 .los .stufe.bereit { color: var(--gold); }
 .los .stufe.bereit i::before { background: var(--gold); }
 .los .stufe i::before { width: var(--voll, 0); }
-.los.geraet .preis { font-family: inherit; font-weight: 500; font-size: .92rem; }
 .warnschild { position: absolute; left: calc(var(--s) * var(--x)); top: calc(var(--s) * var(--y)); transform: translate(-50%, -50%); width: calc(var(--s) * 13); height: calc(var(--s) * 13); display: grid; place-items: center; font: 700 calc(var(--s) * 10)/1 system-ui, sans-serif; color: #2b1a10; background: #ffd23a; border: calc(var(--s) * 1) solid #2b1a10; border-radius: calc(var(--s) * 2); }
 
 /* ---------- Blatt: Lernheft, Aufgaben und Geräte über dem ganzen Spiel ---------- */
@@ -525,17 +551,17 @@ body:has(.jackpot) .zettel { visibility: hidden; }
 .blatt { display: flex; flex-direction: column; width: min(100%, 38rem); max-width: 720px; max-height: 100%; min-height: 0; background: #f7eed8; color: #2b1a10; border: 4px solid #2b1a10; box-shadow: 6px 8px 0 rgb(0 0 0 / .4); font: 500 clamp(15px, 1.05rem, 19px)/1.45 system-ui, sans-serif; animation: blatt-auf .18s ease-out; }
 @keyframes blatt-auf { from { transform: translateY(14px); opacity: 0; } }
 .blatt header { display: flex; align-items: center; gap: .6em; padding: .35em .4em .35em .8em; color: #fff; background: #1f5a8a; }
-.blatt header h2 { flex: 1; min-width: 0; font: 500 1.45em/1.15 'Pixelify Sans', monospace; hyphens: auto; }
+.blatt header h2 { flex: 1; min-width: 0; font: 400 1.4em/1.15 'Jersey 15', system-ui, sans-serif; hyphens: auto; }
 .blatt header .seite { order: 1; font-size: .85em; white-space: nowrap; }
 .blatt-zu { order: 2; width: 44px; height: 40px; font: 700 20px/1 system-ui, sans-serif; border-radius: 6px; }
 .blatt-zu:hover { background: rgb(255 255 255 / .18); }
 .blatt-inhalt { user-select: text; -webkit-user-select: text; flex: 1; min-height: 0; overflow-y: auto; padding: .8em 1.1em 1em; }
 .blatt-inhalt > * + *, .aufgabe > * + * { margin-top: .7em; }
-.blatt h3 { margin: 0; font: 500 1.4em/1.2 'Pixelify Sans', monospace; color: #1f4a70; }
+.blatt h3 { margin: 0; font: 400 1.4em/1.2 'Jersey 15', system-ui, sans-serif; color: #1f4a70; }
 .blatt-inhalt > h3:not(:first-child) { margin-top: 1em; }
 .blatt footer, .blatt .leiste { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
 .blatt footer { padding: .6em; border-top: 2px solid #d8c69c; }
-.blatt .knopf { margin: 0; font-size: 1.15em; min-height: 42px; }
+.blatt .knopf { margin: 0; font-size: 1.2em; min-height: 42px; }
 .blatt .knopf.klein { display: block; margin: .7em auto 0; font-size: 1em; min-height: 38px; padding: .3em 1em; }
 .blatt .bild { text-align: center; padding: .4em; background: #fffdf6; border: 2px solid #e2d3ac; border-radius: 6px; }
 .blatt .bild svg { width: 100%; height: auto; max-height: 34vh; }
@@ -551,7 +577,7 @@ body:has(.jackpot) .zettel { visibility: hidden; }
 .thema-knopf { width: 100%; height: 100%; display: flex; align-items: center; gap: .7em; padding: .5em .6em; text-align: left; color: #2b1a10; background: #fffaf0; border: 2px solid #d8c69c; border-radius: 6px; }
 .thema-knopf:hover { background: #fff; border-color: #3a86c4; }
 .thema-knopf > span { flex: 1; min-width: 0; display: grid; }
-.thema-knopf small { font-size: .82em; color: #6b5138; }
+.thema-knopf small { font-size: max(12.5px, .82em); color: #6b5138; }
 .thema-knopf small b { color: #9a5b00; }
 .sterne { color: #d98a00; letter-spacing: .05em; }
 .sterne i { font-style: normal; color: #d8ccb0; }
@@ -603,7 +629,7 @@ body:has(.jackpot) .zettel { visibility: hidden; }
 .pse-gitter { display: grid; grid-template-columns: 1.4em repeat(8, minmax(0, 1fr)); gap: 3px; }
 .pse-gitter i { display: grid; place-items: center; font: 600 .78em/1 system-ui, sans-serif; color: #6b5138; }
 .pse-feld { position: relative; display: grid; place-items: center; padding: .55em 0 .1em; min-height: 40px; font: 700 1.05em/1 system-ui, sans-serif; color: #2b1a10; background: #fffdf6; border: 2px solid #cbb88c; border-radius: 4px; }
-.pse-feld small { position: absolute; left: 3px; top: 2px; font: 600 9.5px/1 system-ui, sans-serif; color: #7a6244; }
+.pse-feld small { position: absolute; left: 3px; top: 2px; font: 600 10.5px/1 system-ui, sans-serif; color: #7a6244; }
 .pse-feld.an, .pse-feld:hover { background: #ffe9a6; border-color: #b9791a; }
 .pse-neben { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 3px; margin: .3em 0 .6em; }
 .pse > .unter { margin-top: .6em; }
@@ -627,7 +653,7 @@ body:has(.jackpot) .zettel { visibility: hidden; }
   .regler { grid-template-columns: 6.6em 38px 1fr 38px 1.7em; }
 }
 @media (max-aspect-ratio: 1/1) and (min-width: 600px) { .d-heft { --g: 2.4px; } #werkzeuge { bottom: 176px; } .werkzeug { width: 48px; height: 48px; } .werkzeug .pixel { --g: 2px; } }
-@media (max-aspect-ratio: 1/1) and (max-height: 640px) { .d-heft { --g: 1.1px; top: 112px; left: 6px; } #werkzeuge { flex-direction: column; top: 168px; bottom: auto; left: 5px; } .werkzeug { width: 32px; height: 32px; } .werkzeug .pixel { --g: 1.2px; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 750px) { .d-heft { --g: 1.1px; top: 112px; left: 6px; } #werkzeuge { flex-direction: column; top: 168px; bottom: auto; left: 5px; } .werkzeug { width: 32px; height: 32px; } .werkzeug .pixel { --g: 1.2px; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) {
   #werkzeuge { top: 2px; left: calc(var(--links) + 40px); } .werkzeug { width: 28px; height: 28px; } .werkzeug .pixel { --g: 1.1px; }
   .d-heft { top: 33px; }

@@ -43,8 +43,8 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `js/jackpot.js`: Vollbild „Super Jackpot“ mit Diamantenregen (`RL.jackpot`). Fünfmal schnell auf die Taler tippen zeigt ihn zum Testen ohne Gewinn.
 - `js/erklaerung.js`: Spielerklärung (sechs Seiten), beim ersten Start automatisch, danach über den Knopf „?“
 - `lose/*.js`: je Los eine Datei mit Titel, Aufgabe, Tipp, Feldern und Zeichnung (`LOSE[themaId]`). Ein Thema ohne Los erscheint als „Gesperrt“.
-- `tests/`: `logik.test.js` (Spiellogik, Inhalte), `browser.js` (alle Teile in fünf Bildschirmgrößen), `durchspielen.js` (spielt von 0 Talern bis alles gemeistert ist), `helfer.js` (löst Aufgaben über die echten Knöpfe)
-- `fonts/`: Pixelify Sans (OFL)
+- `tests/`: `logik.test.js` (Spiellogik, Inhalte), `browser.js` (alle Teile in sechs Bildschirmgrößen), `durchspielen.js` (spielt von 0 Talern bis alles gemeistert ist), `helfer.js` (löst Aufgaben über die echten Knöpfe)
+- `fonts/`: Jersey 10 und Jersey 15 (OFL). Pixelify Sans wird nicht mehr benutzt.
 
 - `css/bilder.css`: Farben der Chemie-Zeichnungen (Spiel und Katalog)
 - `werkzeuge/katalog.js`: erzeugt den Fragenkatalog (nur Entwicklung, nicht Teil des Spiels)
@@ -93,6 +93,13 @@ Lerninhalte, vom Nutzer am 26.12.2026 **so übernommen, er prüft die Fragen sp�
 
 ## Tastatur
 Pfeile bewegen die Münze, Leertaste rubbelt, T Telefon, M Mülleimer, L Lernheft, P/B/F/D Geräte. Escape schließt ein Blatt.
+
+## Schrift und Lesbarkeit
+- **Die Pixelschrift gehört zum Charakter des Spiels und bleibt** (Wunsch des Nutzers), muss aber gut lesbar sein. Pixelify Sans war es nicht: „35,5“ sah aus wie „3S,S“.
+- Jersey 10: große Titel (Lose, Jackpot, Spielname). Jersey 15: Überschriften, Knöpfe, Leisten, Aufgabe auf dem Los.
+- Lange Erklärungen, Aufgaben und alle Formeln stehen in `system-ui`.
+- Leisten und Erklärtexte nie unter 12 px (nur auf ganz kleinen Handys 10 px). `tests/browser.js` prüft das.
+- Handys mit eingeblendeter Adressleiste sind nur etwa 390 × 664 groß. Bis 750 px Höhe gilt deshalb das kompakte Layout.
 
 ## Look der Lose
 Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rubbelfelder. **Jedes neue Los braucht ein eigenes Design.** Erst die Vorlagen des Nutzers verwenden (Aufbau und Stimmung, alles selbst gezeichnet). Sind sie aufgebraucht, neue beim Nutzer anfordern und nicht selbst ausdenken.

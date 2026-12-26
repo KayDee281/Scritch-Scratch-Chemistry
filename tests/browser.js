@@ -1,8 +1,8 @@
-/* Spielt jedes Los in fünf Bildschirmgrößen durch, mehrere gleichzeitig. Braucht Playwright: node tests/browser.js [Ordner für Bilder] [Lose, z. B. pse,teller] */
+/* Spielt jedes Los in sechs Bildschirmgrößen durch, mehrere gleichzeitig. Braucht Playwright: node tests/browser.js [Ordner für Bilder] [Lose, z. B. pse,teller] */
 'use strict';
 const { chromium } = require('playwright'), assert = require('node:assert/strict'), path = require('path'), os = require('os');
 const seite = 'file://' + path.join(__dirname, '..', 'index.html'), ordner = process.argv[2] !== '-' && process.argv[2]; // „-“: keine Bilder speichern
-const GROESSEN = { handy: [390, 844], kleinesHandy: [320, 568], handyQuer: [844, 390], tablet: [820, 1180], pc: [1344, 756] };
+const GROESSEN = { handy: [390, 844], handyLeiste: [390, 664], kleinesHandy: [320, 568], handyQuer: [844, 390], tablet: [820, 1180], pc: [1344, 756] };
 
 const zahl = t => Number(t.replace(/\D/g, ''));
 
@@ -27,11 +27,20 @@ async function pruefen(browser, id, name, [width, height]) {
   assert.ok(r.x >= 0 && r.y >= -10 && r.x + r.width <= width && r.y + r.height <= height + 10, 'Los passt ins Bild');
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nichts ragt seitlich heraus');
 
+  // Lesbar: Leisten in der Pixelschrift, nichts unter 12 px, nichts abgeschnitten
+  assert.ok(await p.evaluate(() => document.fonts.check('16px "Jersey 10"') && document.fonts.check('16px "Jersey 15"')), 'Pixelschriften geladen');
+  const leisten = () => p.evaluate(() => [...document.querySelectorAll('#links *, #rechts *, #hilfe')].filter(e => !e.children.length && e.textContent.trim() && e.offsetWidth).flatMap(e => {
+    const b = document.createRange(), rand = (e.closest('li, button, #taler') || e.parentElement).getBoundingClientRect(), c = getComputedStyle(e); b.selectNodeContents(e);
+    const t = b.getBoundingClientRect(); return !c.fontFamily.includes('Jersey') || parseFloat(c.fontSize) < 12 || t.right > rand.right || t.left < rand.left ? [e.textContent + ' ' + c.fontSize] : [];
+  }));
+  assert.deepEqual(await leisten(), []);
+  if (id === 'stoffe') { await p.locator('.reiter button').nth(1).click(); assert.deepEqual(await leisten(), []); await p.locator('.reiter button').nth(0).click(); }
+
   // Jeder Text und jede Formel passt in ihr Feld
   assert.deepEqual(await p.evaluate(id => {
     const t = document.querySelector('.los-text'), alt = t.innerHTML, f = document.querySelector('.los-formel'), altF = f.innerHTML, s = document.querySelector('.folie').getBoundingClientRect().width / 120, zu = [];
     const breit = 2 * (LOSE[id].radius[0] || LOSE[id].radius);
-    const passt = (html, was) => { RL.hinweis(html); if (t.scrollHeight > t.clientHeight + 1) zu.push('Text ' + was + ' ' + t.scrollHeight + '/' + t.clientHeight); };
+    const passt = (html, was) => { RL.hinweis(html); if (parseFloat(getComputedStyle(t).fontSize) < (innerWidth < 370 ? 10 : 12)) zu.push('zu klein ' + was); if (t.scrollHeight > t.clientHeight + 1) zu.push('Text ' + was + ' ' + t.scrollHeight + '/' + t.clientHeight); };
     const alle = LOSE[id].varianten || [LOSE[id]], klasse = f.className;
     alle.forEach((v, i) => passt('<b>Ring, ring!</b> ' + RL.fmt(v.tipp), 'Tipp ' + i));
     for (const d of alle.flatMap(v => v.dinge)) {
@@ -75,7 +84,8 @@ async function pruefen(browser, id, name, [width, height]) {
   const vorher = await taler(), alle = [...erste];
   for (let i = 0; i < 4; i++) { await p.reload(); assert.equal(await taler(), vorher); await auflegen(); alle.push(...await formeln()); }
   // Reicht der Vorrat für fünf Lose, wiederholt sich nichts. Sonst (Nichtmetalle) liegen mindestens zwei andere Lose dazwischen.
-  const knapp = await p.evaluate(([id, n]) => (LOSE[id].varianten || [LOSE[id]]).some(v => [true, false].some(g => v.dinge.filter(d => d.gut === g).length < 5 * (n - 1))) && !LOSE[id].varianten, [id, PLAETZE.length]);
+  // Varianten wechseln sich ab, jede kommt in fünf Losen also seltener vor. Von manchem gibt es nur wenig, etwa acht verzweigte Isomere von Heptan.
+  const knapp = await p.evaluate(([id, n]) => { const v = LOSE[id].varianten || [LOSE[id]]; return v.some(v1 => [true, false].some(g => v1.dinge.filter(d => d.gut === g).length < Math.ceil(5 / v.length) * (n - 1))); }, [id, PLAETZE.length]);
   if (!knapp) assert.equal(new Set(alle).size, 5 * PLAETZE.length, 'fünf Lose ohne Wiederholung');
   else for (let i = 0; i < 3; i++) assert.equal(new Set(alle.slice(i * PLAETZE.length, (i + 3) * PLAETZE.length)).size, 3 * PLAETZE.length, 'drei Lose hintereinander ohne Wiederholung');
 
@@ -93,6 +103,7 @@ async function pruefen(browser, id, name, [width, height]) {
     }
   }
   assert.equal(await p.locator('.rubbellos.klein').count(), 5);
+  await p.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0)))); // erst greifen, wenn alles liegt
   { // ein wartendes Los in den Eimer ziehen: Deckel geht auf und wieder zu
     const [x, y] = await p.evaluate(() => { const l = document.querySelector('.rubbellos.klein'), r = l.getBoundingClientRect(); for (let a = .1; a < 1; a += .1) for (let b = .1; b < 1; b += .1) { const x = r.left + r.width * a, y = r.top + r.height * b; if (l.contains(document.elementFromPoint(x, y))) return [x, y]; } });
     const e = await p.locator('.d-eimer').boundingBox();
