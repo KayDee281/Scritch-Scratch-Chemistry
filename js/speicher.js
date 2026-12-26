@@ -1,6 +1,7 @@
 /* Speicher: Spielstand und Rekorde in localStorage. Läuft auch weiter, wenn der Browser das Speichern verbietet. */
 window.STAND = (function () {
   'use strict';
+  // Alter Spielname im Schlüssel: nicht ändern, sonst geht der Spielstand verloren
   const SCHLUESSEL = 'rubbellabor.v1';
   const stand = { taler: 0, verdient: 0, bestesLos: 0 };
   const gesehen = {}; // je Los: gezeigte Dinge, das älteste zuerst

@@ -21,7 +21,7 @@
       text.append(neu('span', 'name', LOSE[t.id].titel), neu('span', 'thema', t.titel), neu('span', 'preis', 'gratis'));
       const stufe = neu('span', 'stufe', 'Stufe 1'); stufe.append(neu('i')); text.append(stufe);
       k.addEventListener('click', () => RL.losAuflegen(t.id));
-      k.append(PIXEL.bild('los' + t.k), text);
+      k.append(PIXEL.bild(LOSE[t.id].bild), text);
     } else {
       k.disabled = true;
       text.append(neu('span', 'name', 'Gesperrt'));

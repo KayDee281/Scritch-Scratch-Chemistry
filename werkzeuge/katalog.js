@@ -105,7 +105,7 @@ function aufgabe(nr, s) {
   await b.close();
 
   const kinder = [
-    new D.Paragraph({ heading: D.HeadingLevel.TITLE, children: [new D.TextRun('Rubbel-Labor: Fragenkatalog')] }),
+    new D.Paragraph({ heading: D.HeadingLevel.TITLE, children: [new D.TextRun('Scritch Scratch Chemistry: Fragenkatalog')] }),
     abs('', 'Alle Lernkarten und Fragen, die für das Spiel vorgesehen sind: ' + themen.length + ' Themen, ' + themen.reduce((n, x) => n + x.auf.length, 0) + ' Fragen. Von den Grundlagen bis zu den Kohlenwasserstoffen, ohne Alkohole.'),
     abs('So kannst du prüfen:', 'Hake Stimmendes ab und ändere Falsches direkt im Text, am besten farbig. Oder schreib mir einfach die Nummer, zum Beispiel „Frage 5.3: Antwort muss … heißen“ oder „Karte 7.2 streichen“.'),
     abs('Varianten:', 'Viele Fragen wechseln bei jedem Spielen, zum Beispiel das Element. Dann stehen alle Möglichkeiten mit Lösung dabei.', { spacing: { after: 200 } }),
@@ -127,7 +127,7 @@ function aufgabe(nr, s) {
   });
   const kopf = (size, before, after, color) => ({ run: { font: 'Arial', size, bold: true, color }, paragraph: { spacing: { before, after }, keepNext: true } });
   const doc = new D.Document({
-    title: 'Rubbel-Labor: Fragenkatalog', features: { updateFields: false },
+    title: 'Scritch Scratch Chemistry: Fragenkatalog', features: { updateFields: false },
     styles: { default: { document: { run: { font: 'Arial', size: 22 } }, title: kopf(44, 0, 160, '1F5A6B'), heading1: kopf(36, 0, 160, '1F5A6B'), heading2: kopf(29, 360, 100, '1F5A6B'), heading3: kopf(23, 220, 60, '222222') } },
     numbering: { config: [{ reference: 'p', levels: [{ level: 0, format: D.LevelFormat.BULLET, text: '•', alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 400, hanging: 240 } } } }] }] },
     sections: [{ properties: { page: { margin: { top: 1100, bottom: 1100, left: 1200, right: 1200 } } }, footers: { default: new D.Footer({ children: [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.TextRun({ children: ['Seite ', D.PageNumber.CURRENT] })] })] }) }, children: kinder }]

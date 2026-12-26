@@ -69,6 +69,9 @@
     aufgabe: 'Rubbel nur die Elemente frei!',
     tipp: 'Zähle nicht die Atome, sondern die **verschiedenen Sorten**. Eine Sorte = Element.',
     gesucht: 'Elemente',
+    bild: 'los0',
+    plaetze: [[25, 79], [60, 79], [95, 79], [25, 111], [60, 111], [95, 111]],
+    radius: 14,
     dinge: ELEMENTE.map(element).concat(VERBINDUNGEN.map(verbindung)),
 
     // Zeichnung in Rasterpunkten (120 x 160). Felder und Textflächen: siehe js/los.js

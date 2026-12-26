@@ -2,8 +2,7 @@
    Alle Maße in Rasterpunkten. --s ist die Größe eines Rasterpunkts auf dem Bildschirm. */
 (function () {
   'use strict';
-  const B = 120, H = 160, RADIUS = 14, MUENZE = 5;
-  const PLAETZE = [[25, 79], [60, 79], [95, 79], [25, 111], [60, 111], [95, 111]];
+  const B = 120, H = 160, MUENZE = 5;
   const FARBE = {
     H: ['#ffffff', '#c9ced6'], O: ['#ec5145', '#a92920'], C: ['#50505e', '#2a2a34'], N: ['#5a86ea', '#2f55ad'], S: ['#f4e04a', '#c0a51c'], P: ['#ff9a3d', '#c7641a'],
     F: ['#c9f27a', '#8dbb3a'], Cl: ['#62c97d', '#2f8a4a'], Br: ['#b5502f', '#75301a'], I: ['#8a4aa8', '#582a70'],
@@ -29,10 +28,11 @@
   function papier(art, felder) {
     let s = 7; const zufall = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const r = PIXEL.Raster(B, H);
+    const R = art.radius;
     art.zeichnen(r, zufall);
     felder.forEach(({ x, y, ding }) => {
-      r.oval(x, y, RADIUS + 1.5, RADIUS + 1.5, '#2b1a10').oval(x, y, RADIUS, RADIUS, '#f0e3c6').wo((X, Y, c) => c === '#f0e3c6' && Math.hypot(X - x, Y - y) < RADIUS && Math.hypot(X - x - 1, Y - y - 2) > RADIUS - .5, '#d3c19b');
-      ding.kugeln.forEach(([e, dx, dy, radius]) => {
+      r.oval(x, y, R + 1.5, R + 1.5, '#2b1a10').oval(x, y, R, R, '#f0e3c6').wo((X, Y, c) => c === '#f0e3c6' && Math.hypot(X - x, Y - y) < R && Math.hypot(X - x - 1, Y - y - 2) > R - .5, '#d3c19b');
+      (ding.kugeln || []).forEach(([e, dx, dy, radius]) => {
         const g = radius || (e === 'H' ? 3.4 : 4.8), X = x + dx, Y = y - 4 + dy;
         r.oval(X, Y, g + 1, g + 1, '#231c22').oval(X, Y, g, g, FARBE[e][1]).oval(X - .7, Y - .7, g - 1, g - 1, FARBE[e][0]).punkt(Math.floor(X - g * .4), Math.floor(Y - g * .4), '#ffffff');
       });
@@ -61,18 +61,19 @@
 
   function auflegen(id) {
     const art = LOSE[id]; if (!art) return;
-    if (los) { los.wurzel.focus(); return; }
+    if (los) { if (los.id !== id) hinweis('Auf dem Tisch liegt schon ein Los. Rubbel es fertig oder wirf es in den <b>Mülleimer</b>.'); los.wurzel.focus(); return; }
     if (zettel) { zettel.remove(); zettel = null; }
 
-    const dinge = REGELN.zusammenstellen(art.dinge, STAND.gesehen(id));
+    const dinge = REGELN.zusammenstellen(art.dinge, STAND.gesehen(id), art.plaetze.length);
     STAND.merken(id, dinge.map(d => d.f));
-    const felder = PLAETZE.map(([x, y], i) => ({ x, y, ding: dinge[i], offen: false, voll: 0, weg: 0 }));
+    const felder = art.plaetze.map(([x, y], i) => ({ x, y, ding: dinge[i], offen: false, voll: 0, weg: 0 }));
 
     const wurzel = el('div', 'rubbellos'); wurzel.tabIndex = 0;
+    for (const k in art.stil) wurzel.style.setProperty(k, art.stil[k]);
     wurzel.setAttribute('role', 'group');
     wurzel.setAttribute('aria-label', art.titel + '. ' + art.aufgabe + ' Pfeiltasten bewegen die Münze, Leertaste rubbelt, T ruft an, M wirft das Los weg.');
     wurzel.append(papier(art, felder), el('div', 'los-titel', art.titel), el('div', 'los-aufgabe', art.aufgabe));
-    felder.forEach(f => { f.schild = el('div', 'los-formel', RL.formel(f.ding.f)); f.schild.style.setProperty('--x', f.x); f.schild.style.setProperty('--y', f.y); wurzel.append(f.schild); });
+    felder.forEach(f => { f.schild = f.ding.symbol ? el('div', 'los-formel paar', `<b>${f.ding.symbol}</b><span>${f.ding.name}</span>`) : el('div', 'los-formel', RL.formel(f.ding.f)); f.schild.dataset.f = f.ding.f; f.schild.style.setProperty('--x', f.x); f.schild.style.setProperty('--y', f.y); wurzel.append(f.schild); });
     const folie = el('canvas', 'folie'); folie.width = B; folie.height = H;
     const text = el('div', 'los-text'); text.setAttribute('role', 'status');
     const muenze = PIXEL.bild('muenze'); muenze.classList.add('zeiger'); muenze.hidden = true;
@@ -80,6 +81,7 @@
     tisch.append(wurzel);
 
     los = { id, art, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, mx: 60, my: 95 };
+    const RADIUS = art.radius;
     felder.forEach((f, i) => {
       for (let y = f.y - RADIUS; y < f.y + RADIUS; y++) for (let x = f.x - RADIUS; x < f.x + RADIUS; x++)
         if (Math.hypot(x + .5 - f.x, y + .5 - f.y) <= RADIUS) { los.maske[y * B + x] = i + 1; f.voll++; }
@@ -96,7 +98,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < B; x++) {
       const m = maske[y * B + x]; if (!m) continue;
       const f = los.felder[m - 1], d = Math.hypot(x + .5 - f.x, y + .5 - f.y), s = (x + y * 1.4) % 13;
-      ctx.fillStyle = d > RADIUS - 1.2 ? '#7f93a3' : s < 3 ? '#d9e6ee' : s < 4.5 ? '#c2d3de' : '#a5b9c7';
+      ctx.fillStyle = d > los.art.radius - 1.2 ? '#7f93a3' : s < 3 ? '#d9e6ee' : s < 4.5 ? '#c2d3de' : '#a5b9c7';
       ctx.fillRect(x, y, 1, 1);
     }
     kruemel.forEach(k => { ctx.fillStyle = k.c; ctx.fillRect(Math.round(k.x), Math.round(k.y), 1, 1); });
@@ -161,7 +163,7 @@
     if (!los || zug || !los.wurzel.contains(e.target) || e.button) return;
     e.preventDefault(); los.wurzel.focus({ preventScroll: true });
     los.wurzel.setPointerCapture(e.pointerId);
-    const [x, y] = ort(e), feld = los.felder.some(f => Math.hypot(x - f.x, y - f.y) < RADIUS + 3);
+    const [x, y] = ort(e), feld = los.felder.some(f => Math.hypot(x - f.x, y - f.y) < los.art.radius + 3);
     zug = { id: e.pointerId, rubbelt: feld, x, y, sx: e.clientX, sy: e.clientY };
     if (feld) rubbeln(x, y, x, y);
   });
@@ -234,6 +236,6 @@
   document.querySelector('.d-telefon').addEventListener('click', anrufen);
   eimer.addEventListener('click', wegwerfen);
   eimer.disabled = true;
-  notiz('<h2>Los geht’s!</h2><p>Tippe auf das Los <b>Goldmine</b>, dann liegt es auf dem Tisch.</p>');
+  notiz('<h1>Scritch Scratch Chemistry</h1><p>Such dir ein Los aus und tippe darauf. Dann liegt es auf dem Tisch.</p>');
   RL.losAuflegen = auflegen;
 })();

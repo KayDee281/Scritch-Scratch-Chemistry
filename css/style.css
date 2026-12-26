@@ -103,18 +103,18 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
 .rubbellos > div { position: absolute; pointer-events: none; }
 
 .los-titel {
-  top: calc(var(--s) * 5);
+  top: calc(var(--s) * var(--titel-y, 5));
   width: 100%;
   text-align: center;
-  font-size: calc(var(--s) * 22);
+  font-size: calc(var(--s) * var(--titel-g, 22));
   line-height: 1;
-  color: #ffd84a;
-  text-shadow: 0 calc(var(--s) * 1) 0 #c57a12, 0 calc(var(--s) * 2) 0 #3a1f08, calc(var(--s) * 1) 0 0 #3a1f08, calc(var(--s) * -1) 0 0 #3a1f08, 0 calc(var(--s) * -1) 0 #3a1f08;
+  color: var(--titel, #ffd84a);
+  text-shadow: 0 calc(var(--s) * 1) 0 var(--titel-tief, #c57a12), 0 calc(var(--s) * 2) 0 var(--titel-rand, #3a1f08), calc(var(--s) * 1) 0 0 var(--titel-rand, #3a1f08), calc(var(--s) * -1) 0 0 var(--titel-rand, #3a1f08), 0 calc(var(--s) * -1) 0 var(--titel-rand, #3a1f08);
 }
 .los-aufgabe {
-  top: calc(var(--s) * 49);
+  top: calc(var(--s) * var(--aufgabe-y, 49));
   width: 100%;
-  height: calc(var(--s) * 11);
+  height: calc(var(--s) * var(--aufgabe-h, 11));
   display: grid;
   place-items: center;
   font-size: calc(var(--s) * 6.6);
@@ -129,6 +129,9 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   color: #231c22;
   border-radius: 3px;
 }
+.los-formel.paar { display: grid; justify-items: center; padding: 0 .15em; line-height: 1; transform: translate(-50%, calc(var(--s) * -10.5)); }
+.los-formel.paar b { font-size: calc(var(--s) * 12); }
+.los-formel.paar span { font: 600 calc(var(--s) * 4.8)/1.35 system-ui, sans-serif; }
 .los-formel sub { font-size: .7em; line-height: 0; }
 .los-formel.gut { background: #2f8a3a; color: #fff; }
 .los-formel.schlecht { background: #b3261e; color: #fff; }
@@ -174,6 +177,7 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   border: 3px solid #2b1a10;
   box-shadow: 5px 6px 0 rgb(30 16 10 / .4);
 }
+.zettel h1 { font: 500 2rem/1.1 'Pixelify Sans', monospace; }
 .zettel h2 { font: 500 1.9rem/1.2 'Pixelify Sans', monospace; }
 .zettel p, .zettel ul { margin-top: .5rem; }
 .zettel li { margin-top: .3rem; }

@@ -20,13 +20,13 @@ function spiel(speicher = {}, gesperrt = false) {
 }
 const ding = (gut, i) => ({ f: (gut ? 'g' : 'b') + i, gut });
 
-test('jedes Los hat 6 verschiedene Felder, 2 bis 4 richtige', () => {
+test('jedes Los hat lauter verschiedene Felder, mindestens 2 richtige und 2 falsche', () => {
   const w = spiel();
   for (const [id, art] of Object.entries(w.LOSE)) for (let i = 0; i < 500; i++) {
-    const d = w.REGELN.zusammenstellen(art.dinge, w.STAND.gesehen(id)); w.STAND.merken(id, d.map(x => x.f));
+    const d = w.REGELN.zusammenstellen(art.dinge, w.STAND.gesehen(id), art.plaetze.length); w.STAND.merken(id, d.map(x => x.f));
     const gut = d.filter(x => x.gut).length;
-    assert.equal(new Set(d.map(x => x.f)).size, 6);
-    assert.ok(gut >= 2 && gut <= 4);
+    assert.equal(new Set(d.map(x => x.f)).size, art.plaetze.length);
+    assert.ok(gut >= 2 && d.length - gut >= 2);
   }
 });
 
@@ -35,7 +35,7 @@ test('keine Wiederholung, solange es Ungesehenes gibt, danach mindestens 3 Lose 
   for (const [id, art] of Object.entries(w.LOSE)) {
     const zuletzt = {}, vorrat = g => art.dinge.filter(d => d.gut === g).length, gezeigt = { true: 0, false: 0 };
     for (let i = 0; i < 2000; i++) {
-      const d = w.REGELN.zusammenstellen(art.dinge, w.STAND.gesehen(id)); w.STAND.merken(id, d.map(x => x.f));
+      const d = w.REGELN.zusammenstellen(art.dinge, w.STAND.gesehen(id), art.plaetze.length); w.STAND.merken(id, d.map(x => x.f));
       for (const g of [true, false]) {
         const teil = d.filter(x => x.gut === g);
         if (gezeigt[g] + teil.length <= vorrat(g)) teil.forEach(x => assert.equal(zuletzt[x.f], undefined, x.f + ' zu früh wieder da'));
@@ -92,5 +92,26 @@ test('Goldmine: jede Formel passt zu ihrer Einordnung, Zeichnung und Erklärung'
     if (sorten.length > 1 || zahl[sorten[0]] > 1) sorten.forEach(e => assert.equal(bild[e] / bild[sorten[0]], zahl[e] / zahl[sorten[0]], d.f));
     assert.ok(d.text.includes('{' + d.f + '}') && !d.text.includes('undefined'), d.f);
     assert.match(d.text, d.gut ? /Element/ : /Verbindung/);
+  }
+});
+
+test('Rubbelfelder überlappen nicht und liegen auf dem Los', () => {
+  for (const [id, { plaetze, radius }] of Object.entries(spiel().LOSE)) plaetze.forEach(([x, y], i) => {
+    assert.ok(x - radius >= 2 && x + radius <= 118 && y - radius >= 5 && y + radius <= 126, id + ' Feld ' + i);
+    plaetze.slice(i + 1).forEach(([a, b]) => assert.ok(Math.hypot(a - x, b - y) >= 2 * radius + 3, id + ' Feld ' + i));
+  });
+});
+
+test('Apfelbaum: Paare und Begründungen stimmen mit dem Periodensystem überein', () => {
+  const PSE = { H: 'Wasserstoff', He: 'Helium', Li: 'Lithium', Be: 'Beryllium', B: 'Bor', C: 'Kohlenstoff', N: 'Stickstoff', O: 'Sauerstoff', F: 'Fluor', Ne: 'Neon', Na: 'Natrium', Mg: 'Magnesium', Al: 'Aluminium', Si: 'Silicium', P: 'Phosphor', S: 'Schwefel', Cl: 'Chlor', Ar: 'Argon', K: 'Kalium', Ca: 'Calcium', Sc: 'Scandium', Ti: 'Titan', Mn: 'Mangan', Fe: 'Eisen', Co: 'Cobalt', Ni: 'Nickel', Cu: 'Kupfer', Zn: 'Zink', Br: 'Brom', Ag: 'Silber', Sn: 'Zinn', I: 'Iod', W: 'Wolfram', Au: 'Gold', Hg: 'Quecksilber', Pb: 'Blei' };
+  const { dinge } = spiel().LOSE.symbole;
+  assert.equal(new Set(dinge.map(d => d.f)).size, dinge.length);
+  for (const d of dinge) {
+    assert.equal(PSE[d.symbol] === d.name, d.gut, d.f);
+    assert.ok(Object.values(PSE).includes(d.name), d.name);
+    for (const [, name, s] of d.text.matchAll(/([A-Z][a-z]+) ist (?:nur )?([A-Z][a-z]?)(?![a-z])/g)) if (Object.values(PSE).includes(name)) assert.equal(PSE[s], name, d.text);
+    for (const [, s, name] of d.text.matchAll(/(?:^|\s)([A-Z][a-z]?) ist ([A-Z][a-z]{2,})/g)) assert.equal(PSE[s], name, d.text);
+    for (const [, s] of d.text.matchAll(/(\S+) gibt es nicht/g)) assert.equal(PSE[s], undefined, d.text);
+    if (!d.gut) assert.ok(new RegExp('\\b' + Object.keys(PSE).find(s => PSE[s] === d.name) + '\\b').test(d.text.split('?**')[1]), 'nennt das richtige Symbol: ' + d.text);
   }
 });

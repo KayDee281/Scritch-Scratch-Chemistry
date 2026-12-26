@@ -1,7 +1,7 @@
 /* Regeln: reine Spiellogik ohne Seite und Zeichnung. Getestet in tests/logik.test.js */
 window.REGELN = (function () {
   'use strict';
-  const FELDER = 6, GANZ = .78; // ab diesem Anteil gilt ein Feld als freigerubbelt
+  const GANZ = .78; // ab diesem Anteil gilt ein Feld als freigerubbelt
   const WERT = { richtig: 5, falsch: -3, perfekt: 10 };
 
   /* Zieht n Dinge, die möglichst lange nicht dran waren: erst alle ungesehenen,
@@ -17,10 +17,10 @@ window.REGELN = (function () {
     return wahl;
   }
 
-  // Sechs Felder, davon 2 bis 4 richtig, in zufälliger Reihenfolge
-  function zusammenstellen(dinge, reihe) {
-    const n = RL.zufall(2, 4);
-    return RL.mischen(ziehen(dinge.filter(d => d.gut), n, reihe).concat(ziehen(dinge.filter(d => !d.gut), FELDER - n, reihe)));
+  // Mindestens 2 richtige und 2 falsche Felder, in zufälliger Reihenfolge
+  function zusammenstellen(dinge, reihe, felder) {
+    const n = RL.zufall(2, felder - 2);
+    return RL.mischen(ziehen(dinge.filter(d => d.gut), n, reihe).concat(ziehen(dinge.filter(d => !d.gut), felder - n, reihe)));
   }
 
   const istFrei = (weg, voll) => weg / voll >= GANZ;
@@ -33,5 +33,5 @@ window.REGELN = (function () {
     return { verpasst, perfekt, extra: perfekt ? WERT.perfekt : 0 };
   }
 
-  return { FELDER, WERT, ziehen, zusammenstellen, istFrei, punkte, abrechnen };
+  return { WERT, ziehen, zusammenstellen, istFrei, punkte, abrechnen };
 })();

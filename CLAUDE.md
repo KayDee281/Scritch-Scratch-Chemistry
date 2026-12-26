@@ -1,4 +1,4 @@
-# Rubbel-Labor
+# Scritch Scratch Chemistry
 
 Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Technik.
 
@@ -48,7 +48,7 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
 
 ## Spielprinzip (vom Nutzer bestätigt)
-1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 6 Felder, davon 2 bis 4 richtig.
+1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 5 oder 6 Felder, davon mindestens 2 richtig und 2 falsch.
 2. Anrubbeln ist kostenlos. Erst ein ganz freigerubbeltes Feld zählt: richtig +5 Taler, falsch −3 (nie unter 0). Immer mit Erklärung.
 3. Sind nur noch falsche Felder übrig: Los in den Mülleimer. Der Gewinn bleibt. Übersehene richtige Felder werden erklärt.
 4. Alles gefunden ohne Fehler: +10 Taler extra.
@@ -62,13 +62,25 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 Pfeile bewegen die Münze, Leertaste rubbelt, T Telefon, M Mülleimer.
 
 ## Look der Lose
-Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rubbelfelder. Jedes Thema bekommt ein eigenes Motiv (Ideen: Geheimschrift für Elementsymbole, Feuerwerk für Energiestufen, Salzkristall für Ionengitter).
+Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rubbelfelder. **Jedes neue Los braucht ein eigenes Design.** Erst die Vorlagen des Nutzers verwenden (Aufbau und Stimmung, alles selbst gezeichnet). Sind sie aufgebraucht, neue beim Nutzer anfordern und nicht selbst ausdenken.
+
+| Vorlage | Aufbau | Benutzt für |
+|---|---|---|
+| Apple Tree | Himmel, Baum, 5 runde Felder in der Krone | Elementsymbole („Apfelbaum“) |
+| Lucky Cat | rosa, Kirschblüten, Winkekatze, 6 Pfotenfelder, Bonusfeld | frei |
+| Two $ Win | grün, gelbe Schrift, breiter Folienstreifen, 3 eckige Felder | frei |
+| Mega 777 | rot und gold, blaues Feld mit 6 runden Feldern, Bonusfeld | frei |
+
+„Goldmine“ (Stoffe und Teilchen) ist ein eigener Entwurf, vom Nutzer bestätigt.
+
+Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil` die Farben und Lage von Titel und Aufgabe selbst fest.
 
 ## Plan
 - [x] Untergrund, Gegenstände, Leisten
 - [x] Erstes Los „Goldmine“ zum Testen
 - [x] Look, Rubbelgefühl und Taler vom Nutzer bestätigt
 - [ ] Fragenkatalog: Freigabe des Nutzers einarbeiten
+- [x] Zweites Los „Apfelbaum“
 - [ ] Weitere Lose, Freischalten, Stufen
 - [ ] Erklärkarten vor dem Üben
 - [ ] Upgrades kaufen, Geräte
