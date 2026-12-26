@@ -67,18 +67,9 @@ window.PIXEL = (function () {
       return r.umriss(um);
     },
 
-    eimer() {
-      const m = '#5f8193', h = '#7fa1b1', hh = '#a3c0cb', d = '#48667a', um = '#16202b';
-      const r = Raster(52, 84);
-      r.vieleck([[3, 24], [49, 24], [47, 84], [5, 84]], m).vieleck([[36, 26], [43, 26], [42, 84], [36, 84]], h).vieleck([[3, 24], [9, 24], [10, 84], [5, 84]], d);
-      r.wo((x, y) => ((x - 26) / 24) ** 2 + ((y - 24) / 12) ** 2 <= 1 && y > 24, um);
-      r.eck(2, 14, 50, 23, m).wo((x, y) => ((x - 26) / 24) ** 2 + ((y - 22) / 12) ** 2 <= 1 && y > 21, m);
-      r.wo((x, y, c) => c === m && y > 14 && y < 35 && x > 37 && x < 43 && ((x - 26) / 24) ** 2 + ((y - 22) / 12) ** 2 <= 1, h);
-      r.oval(26, 14, 24, 12, um).oval(26, 13, 24, 12, h).oval(26, 13.5, 21, 9.5, '#7697a7');
-      r.wo((x, y) => ((x - 26) / 18) ** 2 + ((y - 13.5) / 7.5) ** 2 <= 1 && ((x - 28) / 18) ** 2 + ((y - 15) / 7.5) ** 2 > 1 && x < 26, hh);
-      r.eck(47, 14, 50, 18, um);
-      return r.umriss(um);
-    },
+    eimer0() { return eimer(0); },
+    eimer1() { return eimer(1); },
+    eimer2() { return eimer(2); },
 
     taler() { return Raster(14, 14).oval(7, 7, 6, 6, '#e0a02c').oval(6.6, 6.4, 5, 5, '#f7cf57').vieleck([[7, 3], [10, 5], [10, 9], [7, 11], [4, 9], [4, 5]], '#c07d1a').vieleck([[7, 5], [8.6, 6], [8.6, 8], [7, 9], [5.4, 8], [5.4, 6]], '#f7cf57').umriss('#4a2a10'); },
     los0() { return losBild('#e8c33f', '#7a3f10', r => r.oval(9, 10, 3.2, 3.2, '#7a3f10')); },
@@ -93,6 +84,43 @@ window.PIXEL = (function () {
     kraft() { return Raster(20, 20).vieleck([[12, 1], [3, 11.5], [9, 11.5], [6.5, 19], [17, 8], [11, 8], [14.5, 1]], '#ffd84d').vieleck([[12, 1], [3, 11.5], [5, 11.5], [13, 2.4]], '#fff1a8').umriss('#1c120a'); },
     glueck() { return Raster(20, 20).vieleck([[9.4, 10], [11, 10], [13.5, 19], [11.5, 19]], '#2f7a3a').oval(6.4, 6, 3.7, 3.7, '#4fb35a').oval(13.6, 6, 3.7, 3.7, '#4fb35a').oval(6.4, 12, 3.7, 3.4, '#43a04e').oval(13.6, 12, 3.7, 3.4, '#43a04e').oval(10, 9, 1.4, 1.4, '#c8efb4').umriss('#0f2414'); }
   };
+  // Treteimer nach Vorlage. auf: 0 zu, 1 halb offen, 2 offen. Der Eimer selbst steht immer an derselben Stelle.
+  function eimer(auf) {
+    const um = '#141c2b', r = Raster(64, 118), cx = 27, oben = 50, unten = 108;
+    const blech = x => x < 6 ? '#5f8194' : x < 9 ? '#86a5b3' : x < 14 ? '#a4bcc7' : x < 16 ? '#7b98a6' : x < 32 ? '#87a1ae' : x < 38 ? '#6d8a9b' : x < 47 ? '#566f82' : '#668394';
+    const imOval = (x, y, X, Y, a, b) => ((x - X) / a) ** 2 + ((y - Y) / b) ** 2 <= 1;
+    const mantel = (rx, ry, y0, y1, farbe) => { for (let y = 0; y < r.h; y++) for (let x = 0; x < r.b; x++) { const X = x + .5, Y = y + .5; if (Math.abs(X - cx) <= rx && Y >= y0 && (Y <= y1 || imOval(X, Y, cx, y1, rx, ry))) r.punkt(x, y, farbe(X, Y)); } };
+    const kante = (rx, ry, Y0, c) => r.wo((x, y, f) => f && y > Y0 && Math.abs(((x - cx) / rx) ** 2 + ((y - Y0) / ry) ** 2 - 1) < .16, c);
+    // Fuß, Rumpf, Kragen
+    mantel(24, 7, oben, unten + 2, () => '#3a4557'); mantel(24, 7, oben, unten, blech);
+    kante(24, 7, oben + 13, '#4c6679');
+    mantel(25, 8, oben, oben + 8, x => blech(x + 1)); kante(25, 8, oben + 8, um);
+    // Öffnung mit Müllbeutel
+    r.oval(cx, oben, 25, 8.6, '#9db7c3').oval(cx, oben, 23.4, 7.4, '#57748a').oval(cx, oben + .8, 22, 6.6, '#1b1c26');
+    if (auf) {
+      r.wo((x, y, c) => c === '#1b1c26' && y < oben && Math.floor(x + (y - oben) * .4) % 5 === 0, '#383a48');
+      const drin = (x, y) => imOval(x, y, cx, oben + .8, 21.4, 6.2);
+      const zettel = (p, c) => r.wo((x, y, f) => { if (!drin(x, y)) return false; let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [q, w] = p[i], [e, g] = p[j]; if ((w > y) !== (g > y) && x < (e - q) * (y - w) / (g - w) + q) d = !d; } return d; }, c);
+      zettel([[16, 58], [17, 53], [21, 52], [24, 58]], '#a8b4bb'); zettel([[19, 58], [22, 53], [26, 58]], '#c23c2c'); zettel([[22, 54], [25, 51], [27, 54]], '#4f8a4a');
+      zettel([[25, 58], [28, 50], [33, 53], [35, 58]], '#e6dcc0'); zettel([[29, 58], [30, 54], [34, 54], [33, 58]], '#b9ab88'); zettel([[34, 58], [36, 52], [41, 51], [42, 58]], '#efe7cf');
+    }
+    // Pedal, bei offenem Deckel heruntergedrückt
+    const p = auf ? 2 : 0;
+    r.eck(6, 97, 17, 111, '#232b3b').vieleck([[1, 103 + p], [6, 99 + p], [16, 102 + p], [11, 107 + p]], '#93adba').vieleck([[1, 103 + p], [11, 107 + p], [11, 109 + p], [1, 105 + p]], '#5c7689');
+    // Deckel: flach, halb oder ganz aufgeklappt
+    if (!auf) {
+      mantel(26, 9, 39, 44, x => blech(x + 1)); r.oval(cx, 39, 26, 9, '#a9c1cc').oval(cx, 39.4, 24, 7.6, '#7f9cab');
+      r.wo((x, y) => imOval(x, y, cx, 39.4, 20, 5.6) && !imOval(x, y, cx + 3, 40.6, 20, 5.6), '#c3d6de'); kante(26, 9, 44, um);
+    } else {
+      r.eck(44, 38, 51, 47, '#232b3b').eck(46, 40, 49, 45, '#46526a');
+      const [X, Y, A, Q, W, dx, dy] = auf === 1 ? [32, 28, 25, 9, .42, 1.5, -3.5] : [42, 20, 23, 13.5, .92, 3.6, -2.6];
+      const co = Math.cos(W), si = Math.sin(W), schief = (x, y, g, h, ox, oy) => { const u = x - X - ox, v = y - Y - oy; return ((u * co + v * si) / (A * g)) ** 2 + ((v * co - u * si) / (Q * h)) ** 2 <= 1; };
+      for (let i = 0; i <= 6; i++) r.wo((x, y) => schief(x, y, 1, 1, dx * i / 6, dy * i / 6), i > 4 ? '#a9c1cc' : '#7694a4');
+      r.wo((x, y) => schief(x, y, 1, 1, 0, 0), '#b4cad4').wo((x, y) => schief(x, y, .93, .91, 0, 0), '#3d5266').wo((x, y) => schief(x, y, .89, .86, 0, 0), '#5a7488').wo((x, y) => schief(x, y, .74, .72, 1.2, 1.2), '#6f8c9c');
+    }
+    return r.umriss(um);
+  }
+
   function losBild(papier, tinte, motiv) {
     const r = Raster(18, 20).rund(1, 1, 17, 19, 1, papier);
     motiv(r);

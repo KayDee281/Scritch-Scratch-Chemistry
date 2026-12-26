@@ -49,17 +49,19 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
 
 ## Spielprinzip (vom Nutzer bestätigt)
-1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 5 oder 6 Felder, davon mindestens 2 richtig und 2 falsch.
+1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 5 oder 6 Felder, davon mindestens 1 richtig und 1 falsch.
 2. Anrubbeln ist kostenlos. Erst ein ganz freigerubbeltes Feld zählt (Goldmine: richtig +5, falsch −3). Angezeigt wird nur die Zahl, **keine rote oder grüne Hinterlegung**. Immer mit Erklärung.
 3. Sind nur noch falsche Felder übrig: Los in den Mülleimer. Der Gewinn bleibt. Übersehene richtige Felder werden erklärt.
-4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10).
-5. **Lose kosten Taler**, man kann bis auf 0 fallen (nie darunter). **Teller waschen** ist immer gratis und bringt 3 Taler je Teller, so kommt man immer wieder hoch.
-6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 160 %, Fehler −60 %, Bonus 200 %, Freischalten 12-mal der Wert des vorigen Loses. Fordernd, aber erreichbar; ein Test simuliert verschieden starke Spieler.
+4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10), außer bei einer Niete.
+5. **Lose kosten Taler**, man kann bis auf 0 fallen (nie darunter). Fehler mit leerer Kasse werden mit den nächsten Treffern verrechnet, solange Lose auf dem Tisch liegen. **Teller waschen** ist immer gratis und bringt 3 Taler je Teller.
+6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 160 %, Fehler −60 %, Bonus 200 %, Freischalten 16-mal der Wert des vorigen Loses. **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Tests simulieren verschieden starke Spieler.
 7. Fragen, die nicht auf Felder passen (z. B. Gleichungen ausgleichen), werden Bonusaufgaben auf dem Los.
 8. **Abwechslung:** Jedes Los bringt andere Inhalte. `ziehen()` in `js/regeln.js` nimmt zuerst Ungesehenes, dann lange nicht Gezeigtes, und merkt sich das im Speicher. Jedes neue Los braucht einen großen Vorrat: etwa 25 richtige und 25 falsche Dinge, je mit Begründung.
 
+9. **Mehrere Lose:** Mehrmals tippen kauft mehrere, höchstens 6 liegen auf dem Tisch. Eins ist groß, die anderen liegen klein verstreut und lassen sich antippen, verschieben oder in den Müll ziehen.
+
 ## Gegenstände
-- Telefon: gibt Tipps (kostenlos). Mülleimer: entsorgt das Los (antippen oder hineinziehen). Waschbecken: vorerst ohne Funktion.
+- Telefon: gibt Tipps (kostenlos). Mülleimer: entsorgt das Los (antippen oder hineinziehen), der Deckel klappt dabei auf. Waschbecken: vorerst ohne Funktion.
 
 ## Tastatur
 Pfeile bewegen die Münze, Leertaste rubbelt, T Telefon, M Mülleimer.

@@ -53,11 +53,11 @@ async function pruefen(browser, id, name, [width, height]) {
     await rubbeln(schlecht[0], true); assert.equal(await taler(), nach + st.richtig + st.falsch);
     const e = await p.locator('.d-eimer').boundingBox();
     await p.mouse.move(r.x + 60 * s, r.y + 15 * s); await p.mouse.down(); await p.mouse.move(e.x + e.width / 2, e.y + e.height / 3, { steps: 8 }); await p.mouse.up();
-    assert.match(await p.textContent('.zettel'), /Übersehen/);
+    assert.match(await p.textContent('.zettel'), gut.length > 1 ? /Übersehen/ : /Geschafft/);
   } else {
     for (const i of gut.slice(1)) await rubbeln(i, true);
     await p.click('.d-eimer');
-    assert.match(await p.textContent('.zettel'), /Perfekt/); assert.equal(await taler(), nach + gut.length * st.richtig + st.perfekt);
+    assert.match(await p.textContent('.zettel'), gut.length === 1 ? /Niete/ : /Perfekt|Glückslos/); assert.equal(await taler(), nach + gut.length * st.richtig + (gut.length > 1 ? st.perfekt : 0));
   }
   await p.waitForTimeout(750); assert.equal(await p.locator('.rubbellos').count(), 0); await foto('-zettel');
 
@@ -66,17 +66,37 @@ async function pruefen(browser, id, name, [width, height]) {
   for (let i = 0; i < 4; i++) { await p.reload(); assert.equal(await taler(), vorher); await auflegen(); alle.push(...await formeln()); }
   assert.equal(new Set(alle).size, 5 * PLAETZE.length, 'fünf Lose ohne Wiederholung');
 
-  // Ein zweites Los passt nicht auf den Tisch
-  await p.locator(`.los:not(.zu, .job):not(:has-text("${titel}"))`).first().click();
-  assert.match(await p.textContent('.los-text'), /liegt schon ein Los/); assert.equal(await p.locator('.rubbellos').count(), 1);
+  // Mehrere Lose: kaufen, wechseln, verschieben, voller Tisch
+  for (let i = 0; i < 7; i++) { await p.click(`.los:has-text("${titel}")`); }
+  assert.equal(await p.locator('.rubbellos').count(), 6); assert.match(await p.textContent('.rubbellos:not(.klein) .los-text'), /Tisch ist voll/);
+  await p.waitForTimeout(450); await foto('-viele');
+  for (let i = 0; i < 5; i++) { // jedes wartende Los lässt sich an einer freien Stelle antippen
+    const frei = await p.evaluate(i => { const l = document.querySelectorAll('.rubbellos.klein')[i], r = l.getBoundingClientRect(); for (let a = .1; a < 1; a += .1) for (let b = .1; b < 1; b += .1) { const x = r.left + r.width * a, y = r.top + r.height * b; if (l.contains(document.elementFromPoint(x, y))) return [x, y]; } return null; }, i);
+    assert.ok(frei, 'wartendes Los ' + i + ' ist erreichbar');
+    if (i === 4) {
+      const vor = await p.locator('.rubbellos.klein').nth(4).evaluate(e => e.querySelector('.los-formel').dataset.f);
+      await p.mouse.click(...frei); await p.waitForTimeout(300);
+      assert.equal(await p.locator('.rubbellos:not(.klein) .los-formel').first().getAttribute('data-f'), vor);
+    }
+  }
+  assert.equal(await p.locator('.rubbellos.klein').count(), 5);
+  { // ein wartendes Los in den Eimer ziehen: Deckel geht auf und wieder zu
+    const [x, y] = await p.evaluate(() => { const l = document.querySelector('.rubbellos.klein'), r = l.getBoundingClientRect(); for (let a = .1; a < 1; a += .1) for (let b = .1; b < 1; b += .1) { const x = r.left + r.width * a, y = r.top + r.height * b; if (l.contains(document.elementFromPoint(x, y))) return [x, y]; } });
+    const e = await p.locator('.d-eimer').boundingBox();
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(e.x + e.width / 2, e.y + e.height / 3, { steps: 8 }); await p.waitForTimeout(250);
+    assert.equal(await p.getAttribute('.d-eimer', 'data-auf'), '2'); await foto('-eimer');
+    await p.mouse.up(); await p.waitForTimeout(1100);
+    assert.equal(await p.getAttribute('.d-eimer', 'data-auf'), null); assert.equal(await p.locator('.rubbellos').count(), 5);
+  }
+  await p.locator('.rubbellos:not(.klein)').focus();
 
   // Tastatur
   await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(400); await p.keyboard.down(' '); await p.waitForTimeout(300);
   await p.keyboard.up(' '); await p.keyboard.up('ArrowLeft');
-  assert.ok(await p.locator('.zeiger').isVisible());
-  await p.keyboard.press('t'); assert.match(await p.textContent('.los-text'), /Ring, ring/);
-  await p.keyboard.press('m'); await p.waitForTimeout(750); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
-  assert.equal(await p.locator('.rubbellos').count(), 1);
+  assert.ok(await p.locator('.rubbellos:not(.klein) .zeiger').isVisible());
+  await p.keyboard.press('t'); assert.match(await p.textContent('.rubbellos:not(.klein) .los-text'), /Ring, ring/);
+  await p.keyboard.press('m'); await p.waitForTimeout(750); assert.match(await p.textContent('.zettel'), /Nächstes Los \(noch 4\)/); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+  assert.equal(await p.locator('.rubbellos').count(), 4); assert.equal(await p.locator('.rubbellos.klein').count(), 3);
   assert.deepEqual(fehler, []);
   await c.close();
 }
@@ -88,7 +108,7 @@ async function teller(browser, _, name, [width, height]) {
   await p.goto(seite); await p.evaluate(() => document.fonts.ready);
   const taler = async () => zahl(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, 'teller-' + name + n + '.png') });
   await p.click('.los:has-text("Goldmine")'); assert.match(await p.textContent('.zettel'), /fehlen noch 8 Taler/);
-  await p.click('.los:has-text("Apfelbaum")'); assert.match(await p.textContent('.zettel'), /kostet einmal 60 Taler/); await foto('-frei');
+  await p.click('.los:has-text("Apfelbaum")'); assert.match(await p.textContent('.zettel'), /kostet einmal 80 Taler/); await foto('-frei');
   await p.click('.zettel .knopf'); await p.waitForTimeout(400); await foto('-dreckig');
   const r = await p.locator('.spueltisch').boundingBox(), i = await p.locator('.teller-info').boundingBox();
   assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, 'Teller passt ins Bild');
@@ -99,7 +119,7 @@ async function teller(browser, _, name, [width, height]) {
   for (let n = 1; n <= 3; n++) { await wischen(13); assert.equal(await taler(), n * 3); await p.waitForTimeout(1050); }
   if (name === 'pc') { await p.keyboard.down(' '); await p.keyboard.down('ArrowRight'); const x = () => p.locator('.spueltisch .zeiger').evaluate(e => parseFloat(e.style.getPropertyValue('--x'))); const a = await x(); await p.waitForTimeout(400); assert.ok(await x() > a); await p.keyboard.up('ArrowRight'); await p.keyboard.up(' '); }
   await p.click('.los:has-text("Goldmine")'); await p.waitForTimeout(350); assert.equal(await taler(), 1); assert.equal(await p.locator('.spueltisch').count(), 0);
-  await p.click('.los:has-text("Teller")'); assert.match(await p.textContent('.los-text'), /Erst das Los/);
+  await p.click('.los:has-text("Teller")'); assert.match(await p.textContent('.los-text'), /Erst die Lose/);
   // Falsches Feld bei fast leerer Kasse: null, nicht darunter; der Fehler zählt aber beim nächsten Treffer mit
   const f = await p.locator('.folie').boundingBox(), s = f.width / 120;
   const felder = await p.evaluate(() => [...document.querySelectorAll('.los-formel')].map((e, i) => ({ gut: LOSE.stoffe.dinge.find(d => d.f === e.dataset.f).gut, p: LOSE.stoffe.plaetze[i] })));
@@ -111,9 +131,10 @@ async function teller(browser, _, name, [width, height]) {
   await foto('-gerubbelt');
   await p.click('.d-eimer'); await p.click('.zettel .knopf:has-text("Teller waschen")'); assert.equal(await p.locator('.spueltisch').count(), 1);
   // Freischalten
-  await p.evaluate(() => STAND.taler(100)); const v = await taler();
-  await p.click('.los:has-text("Apfelbaum")'); await p.click('.knopf:has-text("Freischalten")'); assert.equal(await taler(), v - 60);
-  await p.click('.knopf:has-text("Los kaufen")'); assert.equal(await taler(), v - 76); assert.equal(await p.locator('.rubbellos:not(.fliegt)').count(), 1);
+  await p.waitForTimeout(700);
+  await p.evaluate(() => STAND.taler(200)); const v = await taler();
+  await p.click('.los:has-text("Apfelbaum")'); await p.click('.knopf:has-text("Freischalten")'); assert.equal(await taler(), v - 80);
+  await p.click('.knopf:has-text("Los kaufen")'); assert.equal(await taler(), v - 104); assert.equal(await p.locator('.rubbellos:not(.fliegt)').count(), 1);
   assert.deepEqual(fehler, []);
   await c.close();
 }

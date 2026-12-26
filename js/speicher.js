@@ -12,7 +12,7 @@ window.STAND = (function () {
     for (const id in alt.gesehen) if (Array.isArray(alt.gesehen[id])) gesehen[id] = alt.gesehen[id].filter(f => typeof f === 'string');
     // Ältere Spielstände kannten kein Freischalten: schon gespielte Lose bleiben offen
     frei = Array.isArray(alt.frei) ? alt.frei.filter(f => typeof f === 'string') : Object.keys(gesehen);
-    // Los gekauft, aber vor dem ersten Rubbeln die Seite geschlossen: Geld zurück
+    // Lose gekauft, aber vor dem ersten Rubbeln die Seite geschlossen: Geld zurück
     stand.taler += stand.pfand; stand.pfand = 0;
   } catch (e) { /* kein oder kaputter Spielstand: neu anfangen */ }
 
@@ -34,8 +34,8 @@ window.STAND = (function () {
       sichern();
       return stand.taler - vorher;
     },
-    kaufen(preis) { stand.taler -= preis; stand.pfand = preis; sichern(); },
-    pfandWeg() { if (stand.pfand) { stand.pfand = 0; sichern(); } },
+    kaufen(preis) { stand.taler -= preis; stand.pfand += preis; sichern(); },
+    pfandWeg(preis) { stand.pfand = Math.max(0, stand.pfand - preis); sichern(); },
     istFrei: id => frei.includes(id),
     freischalten(id, preis) { stand.taler -= preis; frei.push(id); sichern(); },
     tellerFertig(lohn) { stand.teller++; this.taler(lohn); },

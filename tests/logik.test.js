@@ -20,13 +20,13 @@ function spiel(speicher = {}, gesperrt = false) {
 }
 const ding = (gut, i) => ({ f: (gut ? 'g' : 'b') + i, gut });
 
-test('jedes Los hat lauter verschiedene Felder, mindestens 2 richtige und 2 falsche', () => {
+test('jedes Los hat lauter verschiedene Felder, mindestens 1 richtiges und 1 falsches', () => {
   const w = spiel();
   for (const [id, art] of Object.entries(w.LOSE)) for (let i = 0; i < 500; i++) {
     const d = w.REGELN.zusammenstellen(art.dinge, w.STAND.gesehen(id), art.plaetze.length); w.STAND.merken(id, d.map(x => x.f));
     const gut = d.filter(x => x.gut).length;
     assert.equal(new Set(d.map(x => x.f)).size, art.plaetze.length);
-    assert.ok(gut >= 2 && d.length - gut >= 2);
+    assert.ok(gut >= 1 && d.length - gut >= 1);
   }
 });
 
@@ -56,10 +56,18 @@ test('Punkte, Freirubbeln und Abrechnung', () => {
   const { REGELN: R } = spiel(), s = spiel().REGELN.stufe(0), feld = (gut, offen) => ({ ding: ding(gut, 0), offen });
   assert.equal(R.punkte(ding(true), s), 5); assert.equal(R.punkte(ding(false), s), -3);
   assert.equal(R.istFrei(50, 100), false); assert.equal(R.istFrei(78, 100), true);
-  assert.equal(R.abrechnen([feld(true, true), feld(false, false)], s).extra, 10);
-  assert.equal(R.abrechnen([feld(true, true), feld(false, true)], s).extra, 0);
+  const drei = (a, b, c) => R.abrechnen([feld(true, a), feld(true, b), feld(false, c), feld(false, false)], s);
+  assert.equal(drei(true, true, false).extra, 10); assert.equal(drei(true, true, true).extra, 0); assert.equal(drei(true, false, false).extra, 0);
+  const niete = R.abrechnen([feld(true, true), feld(false, false), feld(false, false)], s);
+  assert.equal(niete.art, 'niete'); assert.equal(niete.perfekt, true); assert.equal(niete.extra, 0);
   const a = R.abrechnen([feld(true, true), feld(true, false)], s);
   assert.equal(a.perfekt, false); assert.equal(a.verpasst.length, 1);
+});
+
+test('Fehler mit leerer Kasse werden mit späteren Treffern verrechnet', () => {
+  const { verrechnen: v } = spiel().REGELN, gleich = (a, b) => assert.deepEqual({ ...a }, b);
+  gleich(v(10, 0, -3), { taler: 7, schuld: 0 }); gleich(v(1, 0, -3), { taler: 0, schuld: 2 });
+  gleich(v(0, 2, 5), { taler: 3, schuld: 0 }); gleich(v(0, 9, 5), { taler: 0, schuld: 4 });
 });
 
 test('Taler fallen nie unter 0 und werden gespeichert', () => {
@@ -128,19 +136,19 @@ test('Preisleiter: fair für verschieden starke Spieler', () => {
   const schnitt = (i, felder, p) => {
     const s = R.stufe(i); let summe = 0;
     for (let n = 0; n < 40000; n++) {
-      const gut = w.RL.zufall(2, felder - 2), f = Array.from({ length: felder }, (_, k) => ({ ding: { gut: k < gut } }));
+      const gut = R.anzahlRichtig(felder), f = Array.from({ length: felder }, (_, k) => ({ ding: { gut: k < gut } }));
       f.forEach(x => { x.offen = p === null || (Math.random() < p) === x.ding.gut; });
       summe += f.reduce((a, x) => a + (x.offen ? R.punkte(x.ding, s) : 0), 0) + R.abrechnen(f, s).extra - s.preis;
     }
     return summe / 40000;
   };
-  for (const felder of [5, 6]) for (const i of [0, 5, 20]) {
+  for (const felder of Object.keys(R.TREFFER).map(Number)) for (const i of [0, 5, 20]) {
     const bis = p => R.stufe(i + 1).frei / schnitt(i, felder, p); // Lose bis zum nächsten Freischalten
     assert.ok(schnitt(i, felder, null) < 0, 'blind rubbeln verliert');
     assert.ok(schnitt(i, felder, .5) < 0, 'raten verliert');
     assert.ok(schnitt(i, felder, .8) > 0, 'mit 80 % geht es aufwärts');
-    assert.ok(bis(1) >= 3 && bis(1) <= 6, 'perfekt: ' + bis(1)); assert.ok(bis(.9) >= 5 && bis(.9) <= 11, '90 %: ' + bis(.9)); assert.ok(bis(.8) <= 22, '80 %: ' + bis(.8));
-    if (felder === 6 && !i || felder === 5 && i === 5) console.log(felder + ' Felder, Lose bis zum nächsten: ' + [1, .9, .8].map(p => p * 100 + ' % → ' + bis(p).toFixed(1)).join(', '));
+    assert.ok(bis(1) >= 4 && bis(1) <= 9, 'perfekt: ' + bis(1)); assert.ok(bis(.9) >= 7 && bis(.9) <= 16, '90 %: ' + bis(.9)); assert.ok(bis(.8) <= 40, '80 %: ' + bis(.8));
+    if (!i) console.log(felder + ' Felder, Lose bis zum nächsten: ' + [1, .9, .8].map(p => p * 100 + ' % → ' + bis(p).toFixed(1)).join(', '));
   }
   assert.ok(Math.ceil(R.stufe(0).preis / R.TELLER) <= 3, 'höchstens drei Teller bis zum ersten Los');
 });
@@ -150,8 +158,20 @@ test('Kaufen, Freischalten, Pfand und Teller werden gespeichert', () => {
   for (let i = 0; i < 3; i++) w.STAND.tellerFertig(3);
   w.STAND.kaufen(8); assert.equal(w.STAND.stand.taler, 1);
   w = spiel(s); assert.equal(w.STAND.stand.taler, 9, 'ungerubbeltes Los: Geld zurück'); assert.equal(w.STAND.stand.teller, 3);
-  w.STAND.kaufen(8); w.STAND.pfandWeg(); w = spiel(s); assert.equal(w.STAND.stand.taler, 1, 'angerubbeltes Los: bezahlt');
+  w.STAND.kaufen(8); w.STAND.pfandWeg(8); w = spiel(s); assert.equal(w.STAND.stand.taler, 1, 'angerubbeltes Los: bezahlt');
   w.STAND.taler(99); w.STAND.freischalten('symbole', 60); w = spiel(s);
   assert.equal(w.STAND.stand.taler, 40); assert.ok(w.STAND.istFrei('symbole')); assert.ok(!w.STAND.istFrei('pse'));
   assert.ok(spiel({ 'rubbellabor.v1': '{"taler":7,"gesehen":{"symbole":["Fe=Eisen"]}}' }).STAND.istFrei('symbole'), 'alter Spielstand behält sein Los');
+});
+
+test('Wer alles weiß, macht meistens Gewinn, aber manchmal ist eine Niete dabei', () => {
+  const { REGELN: R } = spiel(), s = R.stufe(3);
+  for (const felder of Object.keys(R.TREFFER).map(Number)) {
+    let gewinn = 0; const n = 20000;
+    for (let i = 0; i < n; i++) {
+      const gut = R.anzahlRichtig(felder), f = Array.from({ length: felder }, (_, k) => ({ ding: { gut: k < gut }, offen: k < gut })), a = R.abrechnen(f, s), plus = gut * s.richtig + a.extra - s.preis;
+      assert.equal(plus > 0, a.art !== 'niete'); if (plus > 0) gewinn++;
+    }
+    assert.ok(gewinn / n > .77 && gewinn / n < .83, felder + ': ' + gewinn / n);
+  }
 });

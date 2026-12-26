@@ -16,7 +16,9 @@
   const tisch = document.getElementById('tisch');
   const eimer = document.querySelector('.d-eimer');
   const el = (tag, klasse, html) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (html !== undefined) e.innerHTML = html; return e; };
-  let los = null, zettel = null;
+  const HOECHSTENS = 6; // Lose auf dem Tisch
+  let los = null, zettel = null, schuld = 0;
+  const stapel = []; // alle Lose auf dem Tisch, auch das gerade große (los)
 
   function malen(r, c) {
     const x = c.getContext('2d'); c.width = r.b; c.height = r.h;
@@ -46,15 +48,38 @@
     return malen(r, el('canvas', 'papier'));
   }
 
-  function groesse() {
-    if (!los) return;
+  // Plätze der wartenden Lose: Mitte in Anteilen des Tisches, Drehung in Grad
+  const SEITLICH = [[.1, .3, -9], [.89, .56, 8], [.12, .74, 6], [.88, .84, -7], [.2, .52, 13], [.8, .7, -12]];
+  const OBEN = [[.13, .15, -8], [.37, .13, 6], [.61, .17, -5], [.09, .6, 10], [.91, .55, -9], [.09, .84, -6]];
+
+  // Großes Los in die Mitte, die anderen klein drumherum
+  function anordnen() {
+    if (!stapel.length) return;
     const t = tisch.getBoundingClientRect(), hoch = innerHeight >= innerWidth, dpr = devicePixelRatio || 1;
     const klein = innerHeight < (hoch ? 640 : 480); // wenig Platz: das Los darf über die Tischkante ragen
     const platzH = klein ? (hoch ? t.height + 8 : innerHeight - 10) : t.height - (hoch ? 30 : 12);
     const s0 = Math.min((t.width - 8) / B, platzH / H, 6), s = dpr > 1 ? s0 : Math.floor(s0 * 2) / 2;
-    los.wurzel.style.setProperty('--s', s + 'px');
-    los.wurzel.style.left = (t.width - B * s) / 2 + 'px';
-    los.wurzel.style.top = (hoch && !klein ? t.height - H * s - 4 : (t.height - H * s) / 2) + 'px';
+    const links = (t.width - B * s) / 2, oben = hoch && !klein ? t.height - H * s - 4 : (t.height - H * s) / 2;
+    const plaetze = hoch && !klein && H * s < t.height * .78 ? OBEN : SEITLICH, k = t.width * (hoch ? .21 : .16) / (B * s);
+    stapel.forEach(l => {
+      const st = l.wurzel.style;
+      st.setProperty('--s', s + 'px'); st.left = links + 'px'; st.top = oben + 'px';
+      l.mitte = [t.left + links + B * s / 2, t.top + oben + H * s / 2];
+      l.wurzel.classList.toggle('klein', l !== los);
+      if (l === los) { st.transform = ''; l.lage = ''; return; }
+      if (l.platz === undefined) l.platz = plaetze.findIndex((_, i) => !stapel.some(x => x !== los && x.platz === i));
+      const [x, y, grad] = plaetze[l.platz], [X, Y] = l.hin || [x, y];
+      l.lage = `translate(${X * t.width - links - B * s / 2}px, ${Y * t.height - oben - H * s / 2}px) rotate(${grad}deg) scale(${k})`;
+      st.transform = l.lage;
+    });
+  }
+
+  function aktivieren(l) {
+    if (los && los !== l) { los.platz = l.platz; los.hin = l.hin; los.muenze.hidden = true; }
+    l.platz = l.hin = undefined; los = l;
+    tasten.clear(); notizWeg(); anordnen();
+    eimer.disabled = false;
+    l.wurzel.focus({ preventScroll: true });
   }
 
   function hinweis(html) { los.text.innerHTML = html; }
@@ -62,31 +87,33 @@
   const zahl = n => n.toLocaleString('de-DE'), mitZeichen = n => (n > 0 ? '+' : n < 0 ? '−' : '') + zahl(Math.abs(n));
   const stufeVon = id => REGELN.stufe(RL.themen.findIndex(t => t.id === id));
   const spuelen = ['Teller waschen', () => { notizWeg(); RL.teller.start(); }];
-  const kaufKnopf = (id, text) => [text + ' (' + zahl(stufeVon(id).preis) + ' Taler)', () => waehlen(id)];
+  const kaufKnopf = (id, text, n = 1) => [text + ' (' + zahl(stufeVon(id).preis * n) + ' Taler)', () => waehlen(id, n)];
+  // Liegt ein großes Los da, kommt die Nachricht auf das Los, sonst als Zettel
+  const melden = (kurz, html, knoepfe) => { if (los) { hinweis(kurz); los.wurzel.focus({ preventScroll: true }); } else notiz(html, knoepfe); };
+  const weiter = () => ['Nächstes Los (noch ' + stapel.length + ')', () => aktivieren(stapel[0])];
 
-  // Los in der Leiste angetippt: freischalten, kaufen oder sagen, was fehlt
-  function waehlen(id) {
-    const art = LOSE[id], s = stufeVon(id), taler = STAND.stand.taler;
-    if (los) { if (los.id !== id) hinweis('Auf dem Tisch liegt schon ein Los. Rubbel es fertig oder wirf es in den <b>Mülleimer</b>.'); los.wurzel.focus(); return; }
+  // Los in der Leiste angetippt: freischalten, kaufen oder sagen, was fehlt. Mehrmals tippen kauft mehrere.
+  function waehlen(id, n = 1) {
+    const art = LOSE[id], s = stufeVon(id), taler = STAND.stand.taler, sonst = stapel.length ? weiter() : spuelen;
     RL.teller.weg();
-    const fehlt = n => '<p>Dir fehlen noch <b>' + zahl(n - taler) + ' Taler</b>.</p>';
+    const fehlt = m => 'Dir fehlen noch <b>' + zahl(m - taler) + ' Taler</b>.';
     if (s.frei && !STAND.istFrei(id)) {
       const kopf = '<h2>' + art.titel + '</h2><p>Freischalten kostet einmal <b>' + zahl(s.frei) + ' Taler</b>. Danach kostet jedes Los ' + zahl(s.preis) + ' Taler, und ein richtiges Feld bringt ' + zahl(s.richtig) + '.</p>';
-      if (taler < s.frei) return notiz(kopf + fehlt(s.frei), [spuelen]);
-      return notiz(kopf, [['Freischalten', () => {
+      if (taler < s.frei) return melden('<b>' + art.titel + '</b> freischalten kostet ' + zahl(s.frei) + ' Taler. ' + fehlt(s.frei), kopf + '<p>' + fehlt(s.frei) + '</p>', [sonst]);
+      return melden('Mach erst dieses Los fertig, dann kannst du <b>' + art.titel + '</b> freischalten.', kopf, [['Freischalten', () => {
         STAND.freischalten(id, s.frei);
         const reicht = STAND.stand.taler >= s.preis;
-        notiz('<h2>' + art.titel + ' ist frei!</h2>' + (reicht ? '' : '<p>Für das erste Los brauchst du noch ' + zahl(s.preis - STAND.stand.taler) + ' Taler.</p>'), [reicht ? kaufKnopf(id, 'Los kaufen') : spuelen]);
+        notiz('<h2>' + art.titel + ' ist frei!</h2>' + (reicht ? '' : '<p>Für das erste Los brauchst du noch ' + zahl(s.preis - STAND.stand.taler) + ' Taler.</p>'), [reicht ? kaufKnopf(id, 'Los kaufen') : stapel.length ? weiter() : spuelen]);
       }]]);
     }
-    if (taler < s.preis) return notiz('<h2>Zu wenig Taler</h2><p>Dieses Los kostet ' + zahl(s.preis) + ' Taler.</p>' + fehlt(s.preis), [spuelen]);
-    STAND.kaufen(s.preis); auflegen(id, s);
+    if (stapel.length + n > HOECHSTENS) return melden('Der Tisch ist voll. Mehr als ' + HOECHSTENS + ' Lose passen nicht drauf.', '<h2>Der Tisch ist voll</h2><p>Mehr als ' + HOECHSTENS + ' Lose passen nicht drauf.</p>', [sonst]);
+    if (taler < s.preis * n) return melden('Zu wenig Taler für noch ein Los. ' + fehlt(s.preis * n), '<h2>Zu wenig Taler</h2><p>Dieses Los kostet ' + zahl(s.preis) + ' Taler.</p><p>' + fehlt(s.preis) + '</p>', [sonst]);
+    for (let i = 0; i < n; i++) { STAND.kaufen(s.preis); auflegen(id, s); }
+    if (los) anordnen(); else aktivieren(stapel[stapel.length - n]);
   }
 
   function auflegen(id, stufe) {
     const art = LOSE[id];
-    notizWeg();
-
     const dinge = REGELN.zusammenstellen(art.dinge, STAND.gesehen(id), art.plaetze.length);
     STAND.merken(id, dinge.map(d => d.f));
     const felder = art.plaetze.map(([x, y], i) => ({ x, y, ding: dinge[i], offen: false, voll: 0, weg: 0 }));
@@ -103,25 +130,23 @@
     wurzel.append(folie, text, muenze);
     tisch.append(wurzel);
 
-    los = { id, art, stufe, basis: STAND.stand.taler, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, mx: 60, my: 95 };
+    const l = { id, art, stufe, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, benutzt: false, mx: 60, my: 95 };
     const RADIUS = art.radius;
     felder.forEach((f, i) => {
       for (let y = f.y - RADIUS; y < f.y + RADIUS; y++) for (let x = f.x - RADIUS; x < f.x + RADIUS; x++)
-        if (Math.hypot(x + .5 - f.x, y + .5 - f.y) <= RADIUS) { los.maske[y * B + x] = i + 1; f.voll++; }
+        if (Math.hypot(x + .5 - f.x, y + .5 - f.y) <= RADIUS) { l.maske[y * B + x] = i + 1; f.voll++; }
     });
-    hinweis('Rubbel ein Feld <b>an</b> und schau, was drunter ist. Richtig? Ganz frei rubbeln! Falsch? Stehen lassen.');
-    groesse(); folieZeichnen();
-    eimer.disabled = false;
-    wurzel.focus({ preventScroll: true });
+    text.innerHTML = 'Rubbel ein Feld <b>an</b> und schau, was drunter ist. Richtig? Ganz frei rubbeln! Falsch? Stehen lassen.';
+    stapel.push(l); folieZeichnen(l);
   }
 
-  function folieZeichnen() {
-    const { ctx, maske, kruemel } = los;
+  function folieZeichnen(l = los) {
+    const { ctx, maske, kruemel } = l;
     ctx.clearRect(0, 0, B, H);
     for (let y = 0; y < H; y++) for (let x = 0; x < B; x++) {
       const m = maske[y * B + x]; if (!m) continue;
-      const f = los.felder[m - 1], d = Math.hypot(x + .5 - f.x, y + .5 - f.y), s = (x + y * 1.4) % 13;
-      ctx.fillStyle = d > los.art.radius - 1.2 ? '#7f93a3' : s < 3 ? '#d9e6ee' : s < 4.5 ? '#c2d3de' : '#a5b9c7';
+      const f = l.felder[m - 1], d = Math.hypot(x + .5 - f.x, y + .5 - f.y), s = (x + y * 1.4) % 13;
+      ctx.fillStyle = d > l.art.radius - 1.2 ? '#7f93a3' : s < 3 ? '#d9e6ee' : s < 4.5 ? '#c2d3de' : '#a5b9c7';
       ctx.fillRect(x, y, 1, 1);
     }
     kruemel.forEach(k => { ctx.fillStyle = k.c; ctx.fillRect(Math.round(k.x), Math.round(k.y), 1, 1); });
@@ -141,14 +166,15 @@
       }
     }
     if (!etwas) return;
-    STAND.pfandWeg();
+    if (!los.benutzt) { los.benutzt = true; STAND.pfandWeg(los.stufe.preis); }
     felder.forEach((f, i) => { if (!f.offen && REGELN.istFrei(f.weg, f.voll)) aufdecken(f, i + 1); });
     if (los) { folieZeichnen(); anstossen(); }
   }
 
-  /* Fehler und Treffer eines Loses werden zusammengezählt, auch wenn das Guthaben gerade bei 0 steht.
-     Sonst wären Fehler für alle umsonst, die ihr letztes Geld in das Los gesteckt haben. */
-  function buchen(l, n) { l.gewinn += n; STAND.taler(Math.max(0, l.basis + l.gewinn) - STAND.stand.taler); }
+  function buchen(l, n) {
+    const neu = REGELN.verrechnen(STAND.stand.taler, schuld, n);
+    l.gewinn += n; schuld = neu.schuld; STAND.taler(neu.taler - STAND.stand.taler);
+  }
 
   function aufdecken(f, nr) {
     f.offen = true;
@@ -159,7 +185,8 @@
     flug.style.setProperty('--x', f.x); flug.style.setProperty('--y', f.y);
     los.wurzel.append(flug); setTimeout(() => flug.remove(), 1800);
     hinweis(RL.fmt(f.ding.text));
-    if (los.felder.every(x => x.offen)) setTimeout(wegwerfen, 2200);
+    const l = los;
+    if (l.felder.every(x => x.offen)) setTimeout(() => { if (stapel.includes(l)) wegwerfen(l); }, 2200);
   }
 
   // Krümel und Tastatursteuerung laufen nur, solange nötig
@@ -186,27 +213,53 @@
   let zug = null;
   const ort = e => { const r = los.folie.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * B, (e.clientY - r.top) / r.height * H]; };
   const ueberEimer = e => { const r = eimer.getBoundingClientRect(); return e.clientX > r.left - 12 && e.clientX < r.right + 12 && e.clientY > r.top - 12 && e.clientY < r.bottom + 12; };
+  // Deckel auf und zu, Bild für Bild
+  let deckelZiel = 0, deckelIst = 0, deckelUhr = 0;
+  function deckel(ziel) {
+    deckelZiel = ruhig ? (deckelIst = ziel) : ziel;
+    const schritt = () => {
+      deckelIst += Math.sign(deckelZiel - deckelIst);
+      if (deckelIst) eimer.dataset.auf = deckelIst; else delete eimer.dataset.auf;
+      deckelUhr = deckelIst === deckelZiel ? 0 : setTimeout(schritt, 70);
+    };
+    if (!deckelUhr) schritt();
+  }
+
   tisch.addEventListener('pointerdown', e => {
-    if (!los || zug || !los.wurzel.contains(e.target) || e.button) return;
-    e.preventDefault(); los.wurzel.focus({ preventScroll: true });
-    los.wurzel.setPointerCapture(e.pointerId);
-    const [x, y] = ort(e), feld = los.felder.some(f => Math.hypot(x - f.x, y - f.y) < los.art.radius + 3);
-    zug = { id: e.pointerId, rubbelt: feld, x, y, sx: e.clientX, sy: e.clientY };
-    if (feld) rubbeln(x, y, x, y);
+    const l = zug || e.button ? null : stapel.find(x => x.wurzel.contains(e.target));
+    if (!l) return;
+    e.preventDefault(); l.wurzel.setPointerCapture(e.pointerId);
+    zug = { l, id: e.pointerId, sx: e.clientX, sy: e.clientY, bewegt: false };
+    if (l !== los) return;
+    l.wurzel.focus({ preventScroll: true });
+    const [x, y] = ort(e);
+    Object.assign(zug, { rubbelt: l.felder.some(f => Math.hypot(x - f.x, y - f.y) < l.art.radius + 3), x, y });
+    if (zug.rubbelt) rubbeln(x, y, x, y);
   });
   tisch.addEventListener('pointermove', e => {
-    if (!zug || e.pointerId !== zug.id || !los) return;
-    if (zug.rubbelt) { const [x, y] = ort(e); rubbeln(zug.x, zug.y, x, y); zug.x = x; zug.y = y; if (los) { los.mx = x; los.my = y; los.muenze.hidden = true; } return; }
-    los.wurzel.classList.add('gezogen');
-    los.wurzel.style.transform = `translate(${e.clientX - zug.sx}px, ${e.clientY - zug.sy}px) rotate(-2deg)`;
-    eimer.classList.toggle('ziel', ueberEimer(e));
+    if (!zug || e.pointerId !== zug.id) return;
+    const { l } = zug;
+    if (zug.rubbelt) { if (l !== los) return; const [x, y] = ort(e); rubbeln(zug.x, zug.y, x, y); zug.x = x; zug.y = y; l.mx = x; l.my = y; l.muenze.hidden = true; return; }
+    const dx = e.clientX - zug.sx, dy = e.clientY - zug.sy;
+    if (!zug.bewegt && Math.hypot(dx, dy) < 8) return;
+    zug.bewegt = true; l.wurzel.classList.add('gezogen');
+    l.wurzel.style.transform = `translate(${dx}px, ${dy}px) ` + (l.lage || 'rotate(-2deg)');
+    deckel(ueberEimer(e) ? 2 : 1);
   });
   const loslassen = e => {
     if (!zug || e.pointerId !== zug.id) return;
-    const z = zug; zug = null; eimer.classList.remove('ziel');
-    if (!los || z.rubbelt) return;
-    los.wurzel.classList.remove('gezogen');
-    if (e.type === 'pointerup' && ueberEimer(e)) wegwerfen(); else los.wurzel.style.transform = '';
+    const { l, rubbelt, bewegt, sx, sy } = zug; zug = null;
+    if (rubbelt || !stapel.includes(l)) return;
+    l.wurzel.classList.remove('gezogen');
+    if (bewegt) deckel(0);
+    if (e.type !== 'pointerup') return anordnen();
+    if (bewegt && ueberEimer(e)) return wegwerfen(l);
+    if (l === los) return anordnen();
+    if (!bewegt) return aktivieren(l);
+    // Kleines Los woanders hingelegt: dort bleibt es, aber immer auf dem Tisch
+    const t = tisch.getBoundingClientRect(), [X, Y] = l.hin || (([, a, b]) => [Number(a), Number(b)])(/translate\((\S+)px, (\S+)px\)/.exec(l.lage)).map((v, i) => i ? (l.mitte[1] - t.top + v) / t.height : (l.mitte[0] - t.left + v) / t.width);
+    l.hin = [X + (e.clientX - sx) / t.width, Y + (e.clientY - sy) / t.height].map(v => Math.min(.95, Math.max(.05, v)));
+    anordnen();
   };
   tisch.addEventListener('pointerup', loslassen);
   tisch.addEventListener('pointercancel', loslassen);
@@ -219,24 +272,33 @@
   }
 
   // ---------- Mülleimer und Abrechnung ----------
-  function wegwerfen() {
-    if (!los) return;
-    const l = los, a = l.wurzel.getBoundingClientRect(), z = eimer.getBoundingClientRect();
-    const { verpasst, perfekt, extra } = REGELN.abrechnen(l.felder, l.stufe);
-    if (perfekt) buchen(l, extra);
-    STAND.pfandWeg();
-    los = null; zug = null; tasten.clear(); eimer.disabled = true;
-    l.wurzel.classList.add('fliegt');
-    l.wurzel.style.transform = `translate(${z.left + z.width / 2 - a.left - a.width / 2}px, ${z.top + z.height * .15 - a.top - a.height / 2}px) rotate(25deg) scale(.08)`;
-    l.wurzel.addEventListener('transitionend', () => l.wurzel.remove(), { once: true });
-    setTimeout(() => l.wurzel.remove(), 700);
+  function wegwerfen(l = los) {
+    if (!l) return;
+    const gross = l === los, z = eimer.getBoundingClientRect();
+    const { verpasst, perfekt, art, extra } = REGELN.abrechnen(l.felder, l.stufe);
+    if (extra) buchen(l, extra);
+    if (!l.benutzt) STAND.pfandWeg(l.stufe.preis);
+    stapel.splice(stapel.indexOf(l), 1);
+    if (!stapel.length) schuld = 0;
+    zug = null; l.wurzel.classList.add('fliegt');
+    l.wurzel.style.transform = `translate(${z.left + z.width / 2 - l.mitte[0]}px, ${z.top + z.height * .2 - l.mitte[1]}px) rotate(25deg) scale(.08)`;
+    deckel(2); setTimeout(() => { l.wurzel.remove(); deckel(0); }, 620);
     const rekord = STAND.losFertig(l.gewinn);
-    notiz('<h2>' + (perfekt ? 'Perfekt!' : verpasst.length ? 'Da war noch was!' : 'Geschafft!') + '</h2>'
-      + '<p class="summe">' + (l.gewinn ? mitZeichen(l.gewinn) : '0') + ' Taler</p><p class="rekord">Das Los hat ' + zahl(l.stufe.preis) + ' gekostet.</p>'
-      + (perfekt ? '<p>Alle ' + l.art.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + zahl(extra) + ' Taler extra.</p>' : '')
+    if (!gross) { if (los) hinweis('Ein Los liegt im Müll.'); return; }
+
+    los = null; tasten.clear(); eimer.disabled = true;
+    const titel = perfekt ? { niete: 'Niete!', glueck: 'Glückslos!', normal: 'Perfekt!' }[art] : verpasst.length ? 'Da war noch was!' : 'Geschafft!';
+    const knoepfe = stapel.length ? [weiter()] : [], preis = l.stufe.preis, frei = Math.min(HOECHSTENS - stapel.length, Math.floor(STAND.stand.taler / preis));
+    if (frei >= 1) knoepfe.push(kaufKnopf(l.id, 'Neues Los'));
+    if (frei >= 3 && !stapel.length) knoepfe.push(kaufKnopf(l.id, '3 Lose', 3));
+    if (!knoepfe.length) knoepfe.push(spuelen);
+    notiz('<h2>' + titel + '</h2>'
+      + '<p class="summe">' + (l.gewinn ? mitZeichen(l.gewinn) : '0') + ' Taler</p><p class="rekord">Das Los hat ' + zahl(preis) + ' gekostet.</p>'
+      + (perfekt && art === 'niete' ? '<p>Hier war nur ein Treffer drin. Den hast du gefunden, mehr ging nicht!</p>' : '')
+      + (extra ? '<p>Alle ' + l.art.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + zahl(extra) + ' Taler extra.</p>' : '')
       + (verpasst.length ? '<p>Übersehen:</p><ul>' + verpasst.map(f => '<li>' + RL.fmt(f.ding.text) + '</li>').join('') + '</ul>' : '')
-      + '<p class="rekord">' + (rekord ? 'Neuer Rekord für ein Los!' : 'Bestes Los: ' + zahl(STAND.stand.bestesLos) + ' Taler') + '</p>',
-      [STAND.stand.taler >= l.stufe.preis ? kaufKnopf(l.id, 'Neues Los') : spuelen]);
+      + (schuld ? '<p>' + zahl(schuld) + ' Taler Minus konntest du nicht bezahlen. Sie werden mit den nächsten Treffern verrechnet.</p>' : '')
+      + '<p class="rekord">' + (rekord ? 'Neuer Rekord für ein Los!' : 'Bestes Los: ' + zahl(STAND.stand.bestesLos) + ' Taler') + '</p>', knoepfe);
   }
 
   function notizWeg() { if (zettel) { zettel.remove(); zettel = null; } }
@@ -255,6 +317,8 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.key.toLowerCase();
     if (t === 't' && !e.repeat) return anrufen();
+    const wartet = e.key === 'Enter' && stapel.find(l => l !== los && l.wurzel === document.activeElement);
+    if (wartet) { e.preventDefault(); return aktivieren(wartet); }
     if (!los) return;
     if (t === 'm' && !e.repeat) return wegwerfen();
     if (!BEWEGEN.includes(e.key) || (document.activeElement !== los.wurzel && document.activeElement !== document.body)) return;
@@ -262,13 +326,16 @@
   });
   addEventListener('keyup', e => tasten.delete(e.key));
   addEventListener('blur', () => tasten.clear());
-  addEventListener('resize', () => requestAnimationFrame(groesse));
+  addEventListener('resize', () => requestAnimationFrame(anordnen));
 
   document.querySelector('.d-telefon').addEventListener('click', anrufen);
-  eimer.addEventListener('click', wegwerfen);
+  eimer.addEventListener('click', () => wegwerfen());
   eimer.disabled = true;
-  if (STAND.stand.taler >= REGELN.stufe(0).preis) notiz('<h1>Scritch Scratch Chemistry</h1><p>Such dir ein Los aus und tippe darauf. Dann liegt es auf dem Tisch.</p>');
+  if (STAND.stand.taler >= REGELN.stufe(0).preis) notiz('<h1>Scritch Scratch Chemistry</h1><p>Tippe auf ein Los, um es zu kaufen. Tippst du öfter, liegen mehrere auf dem Tisch.</p>');
   else notiz('<h1>Scritch Scratch Chemistry</h1><p>Deine Kasse ist leer. Wasch ein paar Teller, dann kannst du dir ein Los kaufen.</p>', [spuelen]);
   RL.losWaehlen = waehlen;
-  RL.tellerWaehlen = () => { if (los) hinweis('Erst das Los fertig rubbeln oder in den <b>Mülleimer</b> werfen, dann geht’s ans Spülen.'); else spuelen[1](); };
+  RL.tellerWaehlen = () => {
+    if (stapel.length) melden('Erst die Lose auf dem Tisch fertig rubbeln oder in den <b>Mülleimer</b> werfen, dann geht’s ans Spülen.', '<h2>Der Tisch ist belegt</h2><p>Erst die Lose fertig rubbeln, dann geht’s ans Spülen.</p>', stapel.length ? [weiter()] : []);
+    else spuelen[1]();
+  };
 })();

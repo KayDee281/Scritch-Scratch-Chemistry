@@ -10,7 +10,8 @@
     { bild: 'glueck', name: 'Glück', preis: 100 }
   ];
 
-  ['telefon', 'waschbecken', 'eimer'].forEach(n => $('.d-' + n).append(PIXEL.bild(n)));
+  ['telefon', 'waschbecken'].forEach(n => $('.d-' + n).append(PIXEL.bild(n)));
+  [0, 1, 2].forEach(i => $('.d-eimer').append(PIXEL.bild('eimer' + i)));
   $('#taler').prepend(PIXEL.bild('taler'));
 
   const zahl = n => n.toLocaleString('de-DE');
