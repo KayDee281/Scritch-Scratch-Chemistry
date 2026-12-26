@@ -2,16 +2,21 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1c1b29">
   <title>Rubbel-Labor</title>
+  <meta name="claude:search" content="Rubbel-Labor ist ein Chemie-Lernspiel im Pixel-Look. Auf einem Holztisch rubbelt man Lose frei und entscheidet, welche Felder richtig sind. Telefon für Tipps, Mülleimer für schlechte Lose.">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <canvas id="untergrund" aria-hidden="true"></canvas>
   <!-- Tischfläche: hier liegen später die Lose. Der Tisch wird um dieses Element herum gezeichnet. -->
   <main id="tisch"></main>
-  <div id="raum" aria-hidden="true"></div>
+  <div id="raum">
+    <button class="ding d-telefon" aria-label="Telefon: Tipp holen"></button>
+    <span class="ding d-waschbecken"></span>
+    <button class="ding d-eimer" aria-label="Mülleimer: Los wegwerfen"></button>
+  </div>
 
   <aside id="links" aria-label="Lose und Geräte">
     <p id="taler"><b>0</b><span class="nur-vorlesen"> Taler</span></p>
@@ -36,6 +41,9 @@
   <script src="inhalt/1-atombau.js"></script>
   <script src="inhalt/2-salze.js"></script>
   <script src="inhalt/3-molekuele.js"></script>
+  <script src="lose/goldmine.js"></script>
+  <script src="js/speicher.js"></script>
   <script src="js/leisten.js"></script>
+  <script src="js/los.js"></script>
 </body>
 </html>

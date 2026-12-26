@@ -4,26 +4,23 @@
   const $ = s => document.querySelector(s);
   const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
 
-  // Startstand. Wird später aus dem Speicher geladen.
-  const stand = { taler: 0, los: RL.themen[0].id, frei: 1 };
   const VERBESSERUNGEN = [
     { bild: 'muenze', name: 'Münzgröße', preis: 50 },
     { bild: 'kraft', name: 'Rubbelkraft', preis: 50 },
     { bild: 'glueck', name: 'Glück', preis: 100 }
   ];
 
-  ['telefon', 'waschbecken', 'eimer'].forEach(n => $('#raum').append(PIXEL.bild(n)));
+  ['telefon', 'waschbecken', 'eimer'].forEach(n => $('.d-' + n).append(PIXEL.bild(n)));
   $('#taler').prepend(PIXEL.bild('taler'));
-  $('#taler b').textContent = stand.taler;
 
   // ---------- Lose ----------
   RL.themen.forEach((t, i) => {
-    const frei = i < stand.frei, li = neu('li'), k = neu('button', 'los' + (frei ? '' : ' zu'));
+    const frei = !!LOSE[t.id], li = neu('li'), k = neu('button', 'los' + (frei ? '' : ' zu'));
     const text = neu('span', 'text');
     if (frei) {
-      text.append(neu('span', 'name', t.titel), neu('span', 'preis', 'gratis'));
+      text.append(neu('span', 'name', LOSE[t.id].titel), neu('span', 'thema', t.titel), neu('span', 'preis', 'gratis'));
       const stufe = neu('span', 'stufe', 'Stufe 1'); stufe.append(neu('i')); text.append(stufe);
-      k.setAttribute('aria-pressed', t.id === stand.los);
+      k.addEventListener('click', () => RL.losAuflegen(t.id));
       k.append(PIXEL.bild('los' + t.k), text);
     } else {
       k.disabled = true;
@@ -36,10 +33,16 @@
   // ---------- Verbesserungen ----------
   VERBESSERUNGEN.forEach(v => {
     const li = neu('li'), k = neu('button', 'verb'), text = neu('span', 'text');
-    text.append(neu('span', 'name', v.name), neu('span', 'preis' + (stand.taler < v.preis ? ' teuer' : ''), v.preis + ' Taler'), neu('span', 'stufe', 'Stufe 1'));
+    v.schild = neu('span', 'preis', v.preis + ' Taler');
+    text.append(neu('span', 'name', v.name), v.schild, neu('span', 'stufe', 'Stufe 1'));
     k.append(PIXEL.bild(v.bild), text);
-    k.disabled = stand.taler < v.preis;
+    k.disabled = true; // Kaufen kommt in einem späteren Schritt
     li.append(k); $('#verbesserungen').append(li);
+  });
+
+  STAND.beiAenderung(s => {
+    $('#taler b').textContent = s.taler;
+    VERBESSERUNGEN.forEach(v => v.schild.classList.toggle('teuer', s.taler < v.preis));
   });
 
   // ---------- Reiter ----------

@@ -26,7 +26,10 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `js/untergrund.js`: zeichnet Wand und Holztisch im Pixel-Look um das Element `#tisch`
 
 - `js/pixel.js`: Pixelzeichner für Gegenstände und Symbole (`PIXEL.bild('telefon')`)
-- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Kaufen und Speichern fehlen noch.
+- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Kaufen fehlt noch.
+- `js/speicher.js`: Taler und Rekorde in `localStorage` (`STAND`)
+- `js/los.js`: Spielmechanik eines Loses (auflegen, rubbeln, werten, Telefon, Mülleimer, Tastatur)
+- `lose/*.js`: je Los eine Datei mit Titel, Aufgabe, Tipp, Feldern und Zeichnung (`LOSE[themaId]`). Ein Thema ohne Los erscheint als „Gesperrt“.
 - `fonts/`: Pixelify Sans (OFL)
 
 - `css/bilder.css`: Farben der Chemie-Zeichnungen (bisher nur im Katalog genutzt)
@@ -37,15 +40,29 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 - `js/bilder.js`: Zeichnungen als SVG (Atome, Moleküle, Diagramme)
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
 
+## Spielprinzip (vom Nutzer bestätigt)
+1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 6 Felder, davon 2 bis 4 richtig.
+2. Anrubbeln ist kostenlos. Erst ein ganz freigerubbeltes Feld zählt: richtig +5 Taler, falsch −3 (nie unter 0). Immer mit Erklärung.
+3. Sind nur noch falsche Felder übrig: Los in den Mülleimer. Der Gewinn bleibt. Übersehene richtige Felder werden erklärt.
+4. Alles gefunden ohne Fehler: +10 Taler extra.
+5. Fragen, die nicht auf Felder passen (z. B. Gleichungen ausgleichen), werden Bonusaufgaben auf dem Los.
+
 ## Gegenstände
-- Telefon: gibt Tipps.
-- Mülleimer: nimmt Lose, die man nicht zu Ende rubbeln will, weil man verlieren würde.
-- Waschbecken: vorerst ohne Funktion.
+- Telefon: gibt Tipps (kostenlos). Mülleimer: entsorgt das Los (antippen oder hineinziehen). Waschbecken: vorerst ohne Funktion.
 
-## Lose
-- Look nach Vorlage: Pixelart, buntes Motiv, großer Titel, gezackter Rand, silberne Rubbelfelder, goldenes Preisschild. Jedes Los hat ein eigenes Thema.
+## Tastatur
+Pfeile bewegen die Münze, Leertaste rubbelt, T Telefon, M Mülleimer.
 
-## Stand
-- [x] Untergrund
-- [x] Telefon, Waschbecken, Mülleimer (nur Deko), Leisten links und rechts
-- [ ] alles Weitere nach Absprache
+## Look der Lose
+Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rubbelfelder. Jedes Thema bekommt ein eigenes Motiv (Ideen: Geheimschrift für Elementsymbole, Feuerwerk für Energiestufen, Salzkristall für Ionengitter).
+
+## Plan
+- [x] Untergrund, Gegenstände, Leisten
+- [x] Erstes Los „Goldmine“ zum Testen
+- [ ] Rückmeldung zu Look und Rubbelgefühl einarbeiten
+- [ ] Fragenkatalog: Freigabe des Nutzers einarbeiten
+- [ ] Weitere Lose, Freischalten, Stufen
+- [ ] Erklärkarten vor dem Üben
+- [ ] Upgrades kaufen, Geräte
+- [ ] Bonusaufgaben
+- [ ] **Spielerklärung ganz am Anfang**: Spielprinzip mit allen Regeln, beim ersten Start automatisch, später erneut aufrufbar

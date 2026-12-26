@@ -98,6 +98,7 @@ window.PIXEL = (function () {
   }
 
   return {
+    Raster,
     bild(name) {
       const r = ZEICHNUNG[name](), c = document.createElement('canvas'), x = c.getContext('2d');
       c.width = r.b; c.height = r.h; c.className = 'pixel ' + name;

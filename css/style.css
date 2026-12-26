@@ -73,11 +73,129 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   image-rendering: pixelated;
 }
 
-#raum { --g: var(--px); pointer-events: none; }
-#raum .pixel { position: fixed; }
-.telefon { top: calc(var(--oben) - var(--px) * 13); right: calc(var(--rechts) + var(--px) * 1); }
-.waschbecken { left: calc(100vw - var(--rechts) + var(--rahmen)); bottom: calc(var(--px) * 26); }
-.eimer { right: calc(var(--px) * 10); bottom: calc(var(--px) * -14); }
+.ding { position: fixed; padding: 0; }
+#raum { --g: var(--px); }
+button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
+.d-telefon:active .pixel { transform: rotate(-3deg); }
+.d-eimer.ziel .pixel { filter: brightness(1.3); }
+.d-telefon { top: calc(var(--oben) - var(--px) * 13); right: calc(var(--rechts) + var(--px) * 1); }
+.d-waschbecken { left: calc(100vw - var(--rechts) + var(--rahmen)); bottom: calc(var(--px) * 26); }
+.d-eimer { right: calc(var(--px) * 10); bottom: calc(var(--px) * -14); }
+
+/* ---------- Rubbellos (Maße in Rasterpunkten mal --s) ---------- */
+.rubbellos {
+  position: absolute;
+  width: calc(var(--s) * 120);
+  height: calc(var(--s) * 160);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+  filter: drop-shadow(calc(var(--s) * 1.5) calc(var(--s) * 2) 0 rgb(30 16 10 / .4));
+  transition: transform .18s;
+  animation: auflegen .25s ease-out;
+}
+.rubbellos.gezogen { transition: none; cursor: grabbing; }
+.rubbellos.fliegt { transition: transform .45s ease-in; pointer-events: none; }
+@keyframes auflegen { from { transform: translateY(-40px) rotate(-4deg); opacity: 0; } }
+.rubbellos > canvas:not(.zeiger) { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.rubbellos > div { position: absolute; pointer-events: none; }
+
+.los-titel {
+  top: calc(var(--s) * 5);
+  width: 100%;
+  text-align: center;
+  font-size: calc(var(--s) * 22);
+  line-height: 1;
+  color: #ffd84a;
+  text-shadow: 0 calc(var(--s) * 1) 0 #c57a12, 0 calc(var(--s) * 2) 0 #3a1f08, calc(var(--s) * 1) 0 0 #3a1f08, calc(var(--s) * -1) 0 0 #3a1f08, 0 calc(var(--s) * -1) 0 #3a1f08;
+}
+.los-aufgabe {
+  top: calc(var(--s) * 49);
+  width: 100%;
+  height: calc(var(--s) * 11);
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--s) * 6.6);
+  color: #fff3d6;
+  text-shadow: 0 calc(var(--s) * .6) 0 #3a1f08;
+}
+.los-formel, .flug { left: calc(var(--s) * var(--x)); top: calc(var(--s) * var(--y)); }
+.los-formel {
+  transform: translate(-50%, calc(var(--s) * 3.4));
+  padding: 0 .25em;
+  font: 700 calc(var(--s) * 6.4)/1.2 system-ui, sans-serif;
+  color: #231c22;
+  border-radius: 3px;
+}
+.los-formel sub { font-size: .7em; line-height: 0; }
+.los-formel.gut { background: #2f8a3a; color: #fff; }
+.los-formel.schlecht { background: #b3261e; color: #fff; }
+.los-text {
+  left: calc(var(--s) * 15);
+  top: calc(var(--s) * 129);
+  width: calc(var(--s) * 90);
+  height: calc(var(--s) * 25);
+  align-content: center;
+  font: 500 clamp(10.5px, calc(var(--s) * 5), 20px)/1.25 system-ui, sans-serif;
+  color: #2b1a10;
+  text-align: center;
+}
+.los-text.gut { color: #1d5c27; }
+.los-text.schlecht { color: #9c1c15; }
+.los-text sub { line-height: 0; }
+.flug {
+  z-index: 2;
+  font: 700 calc(var(--s) * 13)/1.2 ui-monospace, Menlo, Consolas, monospace;
+  text-shadow: 0 0 calc(var(--s) * 1) #000, 0 calc(var(--s) * 1) 0 #000;
+  animation: flug 1.3s ease-out forwards;
+}
+.flug.gut { color: #9dff8a; }
+.flug.schlecht { color: #ff9a90; }
+@keyframes flug { from { transform: translate(-50%, -60%); } to { transform: translate(-50%, -220%); opacity: 0; } }
+.zeiger { --g: calc(var(--s) * .6); position: absolute; left: calc(var(--s) * var(--x)); top: calc(var(--s) * var(--y)); transform: translate(-50%, -50%); pointer-events: none; }
+.zeiger[hidden] { display: none; }
+
+/* Notizzettel auf dem Tisch */
+.zettel {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  width: min(88%, 24rem);
+  max-height: 84%;
+  overflow: auto;
+  padding: 1.2rem 1.4rem;
+  text-align: center;
+  background: #f4e6c8;
+  color: #2b1a10;
+  font: 500 max(14px, 1.05rem)/1.4 system-ui, sans-serif;
+  border: 3px solid #2b1a10;
+  box-shadow: 5px 6px 0 rgb(30 16 10 / .4);
+}
+.zettel h2 { font: 500 1.9rem/1.2 'Pixelify Sans', monospace; }
+.zettel p, .zettel ul { margin-top: .5rem; }
+.zettel li { margin-top: .3rem; }
+.summe { font-size: 1.5rem; font-weight: 700; }
+.rekord { color: #6b5138; font-size: .9em; }
+.knopf {
+  margin-top: 1rem;
+  padding: .55em 1.3em;
+  font: 500 1.35rem 'Pixelify Sans', monospace;
+  color: #2b1a10;
+  background: linear-gradient(#ffd64a 50%, #f0b323 50%);
+  border: 3px solid #7a4a10;
+  border-radius: 6px;
+}
+.knopf:hover { filter: brightness(1.07); }
+.knopf:focus-visible { outline-color: #1f5a6b; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rubbellos, .flug { animation-duration: .01s; }
+  .flug { animation: none; transform: translate(-50%, -160%); }
+  .rubbellos.fliegt { transition-duration: .01s; }
+}
 
 /* ---------- Linke Leiste ---------- */
 #links {
@@ -138,7 +256,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   border: 2px solid var(--linie);
   border-top-width: 0;
 }
-.los[aria-pressed=true] { background: #17202b; border-color: var(--petrol-hell); border-top-width: 2px; }
+.los:not(.zu) { background: #17202b; border-color: var(--petrol-hell); border-top-width: 2px; }
 .los.zu { color: var(--matt); }
 .los.zu .text { align-items: center; font-size: 1.15rem; }
 
@@ -146,9 +264,13 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 .preis, .stufe { font-size: 1rem; }
 .preis { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; } /* Ziffern der Pixelschrift sind klein schlecht lesbar */
 .los .preis { color: var(--gold); }
+.thema { font-size: .85rem; color: #c9c6d2; }
+.los:not(.zu):hover { background: #1f2d3b; }
 .los .stufe { display: flex; align-items: center; gap: .5em; }
 .los .stufe i { flex: 1; height: 5px; background: #173a1a; }
 .los .stufe i::before { content: ''; display: block; width: 0; height: 100%; background: var(--gruen); }
+
+#taler b { font-family: ui-monospace, Menlo, Consolas, monospace; }
 
 /* ---------- Rechte Leiste ---------- */
 #rechts {
@@ -182,7 +304,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   #t-verb { font-size: 1.2rem; }
   .pixel { --g: 1.5px; }
   #raum { --g: 1.7px; }
-  .waschbecken { bottom: 0; }
+  .d-waschbecken { bottom: 0; }
 }
 
 /* ---------- Hochformat (Handy): Upgrades oben, Lose unten ---------- */
@@ -205,12 +327,16 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   .reiter button { min-height: 40px; }
   .fach { position: fixed; left: 0; right: 0; bottom: 0; height: 98px; padding: 6px 8px 10px; background: var(--nacht); overflow: auto hidden; }
   #lose { display: flex; gap: 6px; height: 100%; }
-  #lose li { flex: 0 0 11.5rem; }
+  #lose li { flex: 0 0 15rem; }
+  .thema { white-space: nowrap; }
+  .los .text { gap: 0; }
   #lose li:has(.zu) { flex-basis: 9.5rem; }
   .los { height: 100%; min-height: 0; border-top-width: 2px; }
 
-  .waschbecken { left: auto; right: 116px; bottom: 28px; }
-  .eimer { right: 8px; bottom: 52px; }
+  #raum { --g: 2px; }
+  .d-telefon { --g: 1.5px; top: calc(var(--oben) - 34px); right: 20px; }
+  .d-waschbecken { left: auto; right: 116px; bottom: 28px; }
+  .d-eimer { right: 8px; bottom: 52px; }
 }
 
 /* Tablet hochkant */
@@ -221,11 +347,21 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
   .verb .pixel { --g: 2px; }
   .fach { height: 116px; }
   .reiter { bottom: 116px; }
-  .waschbecken { right: calc(var(--px) * 62); bottom: 0; }
-  .eimer { bottom: 50px; }
+  #raum { --g: 3px; }
+  .d-telefon { --g: 2px; }
+  .d-waschbecken { right: calc(var(--px) * 62); bottom: 0; }
+  .d-eimer { bottom: 50px; }
 }
 
 /* Sehr schmale Handys: Symbole der Upgrades weglassen, damit der Text passt */
 @media (max-width: 370px) and (max-aspect-ratio: 1/1) {
   .verb .pixel { display: none; }
+}
+
+/* Niedrige Handys im Hochformat: mehr Platz für den Tisch */
+@media (max-aspect-ratio: 1/1) and (max-height: 640px) {
+  :root { --oben: 128px; --unten: 160px; }
+  .d-waschbecken { display: none; }
+  .d-telefon { --g: 1.1px; top: 112px; right: 6px; }
+  .d-eimer { --g: 1.2px; bottom: 98px; }
 }
