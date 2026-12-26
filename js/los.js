@@ -20,8 +20,7 @@
   let los = null, zettel = null, schuld = 0;
   const stapel = []; // alle Lose auf dem Tisch, auch das gerade große (los)
 
-  // Abstand zur Feldmitte: rund oder eckig mit abgeschnittenen Ecken
-  const abstand = (art, dx, dy) => art.form === 'eck' ? Math.max(Math.abs(dx), Math.abs(dy), (Math.abs(dx) + Math.abs(dy)) * .58) : Math.hypot(dx, dy);
+  const { abstand, kasten } = REGELN;
 
   function malen(r, c) {
     const x = c.getContext('2d'); c.width = r.b; c.height = r.h;
@@ -32,11 +31,14 @@
   // Papier mit Zickzackrand, Motiv und den Molekülen in den Feldern
   function papier(art, felder) {
     let s = 7; const zufall = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const r = PIXEL.Raster(B, H);
-    const R = art.radius;
+    const r = PIXEL.Raster(B, H), [innen, schatten] = art.feld || ['#f0e3c6', '#d3c19b'];
+    const um = (i, test, c) => { const [a, b, x, y] = kasten(art, i); r.im(a - 2, b - 2, x + 2, y + 2, test, c); };
     art.zeichnen(r, zufall);
-    felder.forEach(({ x, y, ding }) => {
-      r.wo((X, Y) => abstand(art, X - x, Y - y) <= R + 1.5, art.rand || '#2b1a10').wo((X, Y) => abstand(art, X - x, Y - y) <= R, '#f0e3c6').wo((X, Y, c) => c === '#f0e3c6' && abstand(art, X - x, Y - y) < R && abstand(art, X - x - 1, Y - y - 2) > R - .5, '#d3c19b');
+    felder.forEach((_, i) => um(i, (X, Y) => abstand(art, i, X, Y) <= 1.5, art.rand || '#2b1a10'));
+    felder.forEach(({ x, y, ding }, i) => {
+      um(i, (X, Y) => abstand(art, i, X, Y) <= 0, innen);
+      um(i, (X, Y) => abstand(art, i, X, Y) < 0 && abstand(art, i, X - 1, Y - 2) > -.5, schatten);
+      if (ding.male) ding.male(r, x, y);
       (ding.kugeln || []).forEach(([e, dx, dy, radius]) => {
         const g = radius || (e === 'H' ? 3.4 : 4.8), X = x + dx, Y = y - 4 + dy;
         r.oval(X, Y, g + 1, g + 1, '#231c22').oval(X, Y, g, g, FARBE[e][1]).oval(X - .7, Y - .7, g - 1, g - 1, FARBE[e][0]).punkt(Math.floor(X - g * .4), Math.floor(Y - g * .4), '#ffffff');
@@ -129,10 +131,10 @@
     for (const k in art.stil) wurzel.style.setProperty(k, art.stil[k]);
     wurzel.setAttribute('role', 'group');
     wurzel.setAttribute('aria-label', art.titel + '. ' + v.aufgabe + ' Pfeiltasten bewegen die Münze, Leertaste rubbelt, T ruft an, M wirft das Los weg.');
-    wurzel.append(papier(art, felder), el('div', 'los-titel', art.titel), el('div', 'los-aufgabe', v.aufgabe));
+    wurzel.append(papier(art, felder), el('div', 'los-titel', art.titelHtml || art.titel), el('div', 'los-aufgabe', v.aufgabe));
     if (v.vorgabe) wurzel.append(el('div', 'los-vorgabe', v.vorgabe));
     if (art.bonus) wurzel.append(el('div', 'los-bonus', 'Bonus<b>+' + zahl(stufe.perfekt) + '</b>'));
-    felder.forEach(f => { f.schild = f.ding.symbol ? el('div', 'los-formel paar ' + (f.ding.klasse || ''), `<b>${f.ding.symbol}</b><span>${f.ding.name}</span>`) : el('div', 'los-formel', RL.formel(f.ding.f)); f.schild.dataset.f = f.ding.f; f.schild.style.setProperty('--x', f.x); f.schild.style.setProperty('--y', f.y); wurzel.append(f.schild); });
+    felder.forEach(f => { f.schild = f.ding.schild ? el('div', 'los-formel ' + (f.ding.klasse || ''), f.ding.schild) : f.ding.symbol ? el('div', 'los-formel paar ' + (f.ding.klasse || ''), `<b>${f.ding.symbol}</b><span>${f.ding.name}</span>`) : el('div', 'los-formel', RL.formel(f.ding.f)); f.schild.dataset.f = f.ding.f; f.schild.style.setProperty('--x', f.x); f.schild.style.setProperty('--y', f.y); wurzel.append(f.schild); });
     const folie = el('canvas', 'folie'); folie.width = B; folie.height = H;
     const text = el('div', 'los-text'); text.setAttribute('role', 'status');
     const muenze = PIXEL.bild('muenze'); muenze.classList.add('zeiger'); muenze.hidden = true;
@@ -140,38 +142,47 @@
     tisch.append(wurzel);
 
     const l = { id, art, v, stufe, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, benutzt: false, mx: 60, my: 95 };
-    const RADIUS = art.radius;
     felder.forEach((f, i) => {
-      for (let y = f.y - RADIUS; y < f.y + RADIUS; y++) for (let x = f.x - RADIUS; x < f.x + RADIUS; x++)
-        if (abstand(art, x + .5 - f.x, y + .5 - f.y) <= RADIUS) { l.maske[y * B + x] = i + 1; f.voll++; }
+      const [x0, y0, x1, y1] = kasten(art, i).map(Math.floor);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++)
+        if (abstand(art, i, x + .5, y + .5) <= 0) { l.maske[y * B + x] = i + 1; f.voll++; }
     });
+    l.farben = folieFarben(l);
     text.innerHTML = 'Rubbel ein Feld <b>an</b> und schau, was drunter ist. Richtig? Ganz frei rubbeln! Falsch? Stehen lassen.';
     stapel.push(l); folieZeichnen(l);
   }
 
+  // Farben der Folie, einmal je Los: silbern oder vom Los selbst gezeichnet
+  function folieFarben({ art, felder }) {
+    const r = PIXEL.Raster(B, H);
+    if (art.folie) art.folie(r, felder);
+    else felder.forEach((_, i) => {
+      const k = kasten(art, i), streif = (x, y) => (x - .5 + (y - .5) * 1.4) % 13;
+      r.im(...k, () => true, '#a5b9c7').im(...k, (x, y) => streif(x, y) < 4.5, '#c2d3de').im(...k, (x, y) => streif(x, y) < 3, '#d9e6ee').im(...k, (x, y) => { const d = abstand(art, i, x, y); return d <= 0 && d > -1.2; }, '#7f93a3');
+    });
+    return r.f;
+  }
+
   function folieZeichnen(l = los) {
-    const { ctx, maske, kruemel } = l;
+    const { ctx, maske, kruemel, farben } = l;
     ctx.clearRect(0, 0, B, H);
-    for (let y = 0; y < H; y++) for (let x = 0; x < B; x++) {
-      const m = maske[y * B + x]; if (!m) continue;
-      const f = l.felder[m - 1], d = abstand(l.art, x + .5 - f.x, y + .5 - f.y), s = (x + y * 1.4) % 13;
-      ctx.fillStyle = d > l.art.radius - 1.2 ? '#7f93a3' : s < 3 ? '#d9e6ee' : s < 4.5 ? '#c2d3de' : '#a5b9c7';
-      ctx.fillRect(x, y, 1, 1);
-    }
+    for (let i = 0; i < maske.length; i++) if (maske[i]) { ctx.fillStyle = farben[i]; ctx.fillRect(i % B, Math.floor(i / B), 1, 1); }
     kruemel.forEach(k => { ctx.fillStyle = k.c; ctx.fillRect(Math.round(k.x), Math.round(k.y), 1, 1); });
   }
 
   // ---------- Rubbeln ----------
   function rubbeln(x0, y0, x1, y1) {
     if (!los) return;
-    const { maske, felder } = los, MUENZE = REGELN.muenzRadius(STAND.stand.muenze), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2)); let etwas = false;
+    const { maske, felder, farben, art } = los, MUENZE = REGELN.muenzRadius(STAND.stand.muenze), n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2)); let etwas = false;
     for (let i = 0; i <= n; i++) {
       const cx = x0 + (x1 - x0) * i / n, cy = y0 + (y1 - y0) * i / n;
+      // Nur das nächste Feld wird freigerubbelt, sonst ginge bei engen Feldern der Nachbar mit auf
+      const nah = felder.reduce((a, _, k) => { const d = abstand(art, k, cx, cy); return d < a[1] ? [k + 1, d] : a; }, [0, Infinity])[0];
       for (let y = Math.max(0, Math.floor(cy - MUENZE)); y < Math.min(H, cy + MUENZE + 1); y++) for (let x = Math.max(0, Math.floor(cx - MUENZE)); x < Math.min(B, cx + MUENZE + 1); x++) {
         const m = maske[y * B + x];
-        if (!m || Math.hypot(x + .5 - cx, y + .5 - cy) > MUENZE - Math.random() * 1.6) continue;
+        if (m !== nah || Math.hypot(x + .5 - cx, y + .5 - cy) > MUENZE - Math.random() * 1.6) continue;
         maske[y * B + x] = 0; felder[m - 1].weg++; etwas = true;
-        if (!ruhig && Math.random() < .12 && los.kruemel.length < 90) los.kruemel.push({ x, y, vx: Math.random() * 1.6 - .8, vy: -Math.random(), t: 26, c: Math.random() < .5 ? '#d9e6ee' : '#8ba0af' });
+        if (!ruhig && Math.random() < .12 && los.kruemel.length < 90) los.kruemel.push({ x, y, vx: Math.random() * 1.6 - .8, vy: -Math.random(), t: 26, c: farben[y * B + x] });
       }
     }
     if (!etwas) return;
@@ -195,7 +206,7 @@
     los.wurzel.append(flug); setTimeout(() => flug.remove(), 1800);
     hinweis(RL.fmt(f.ding.text));
     const l = los;
-    if (l.felder.every(x => x.offen)) setTimeout(() => { if (stapel.includes(l)) wegwerfen(l); }, 2200);
+    if (l.felder.every(x => x.offen)) setTimeout(() => { if (stapel.includes(l)) wegwerfen(l); }, l.felder.every(x => x.ding.gut) ? 900 : 2200);
   }
 
   // Krümel und Tastatursteuerung laufen nur, solange nötig
@@ -242,7 +253,7 @@
     if (l !== los) return;
     l.wurzel.focus({ preventScroll: true });
     const [x, y] = ort(e);
-    Object.assign(zug, { rubbelt: l.felder.some(f => abstand(l.art, x - f.x, y - f.y) < l.art.radius + 3), x, y });
+    Object.assign(zug, { rubbelt: l.felder.some((_, i) => abstand(l.art, i, x, y) < 3), x, y });
     if (zug.rubbelt) rubbeln(x, y, x, y);
   });
   tisch.addEventListener('pointermove', e => {
@@ -293,10 +304,11 @@
     l.wurzel.style.transform = `translate(${z.left + z.width / 2 - l.mitte[0]}px, ${z.top + z.height * .2 - l.mitte[1]}px) rotate(25deg) scale(.08)`;
     deckel(2); setTimeout(() => { l.wurzel.remove(); deckel(0); }, 620);
     const rekord = STAND.losFertig(l.gewinn);
-    if (!gross) { if (los) hinweis('Ein Los liegt im Müll.'); return; }
+    const jackpot = art === 'jackpot' && perfekt; // Gewinn ist schon gebucht, jetzt wird gefeiert
+    if (!gross) { if (los) hinweis('Ein Los liegt im Müll.'); if (jackpot) RL.jackpot(extra); return; }
 
     los = null; tasten.clear(); eimer.disabled = true;
-    const titel = perfekt ? { niete: 'Niete!', glueck: 'Glückslos!', normal: 'Perfekt!' }[art] : verpasst.length ? 'Da war noch was!' : 'Geschafft!';
+    const titel = perfekt ? { niete: 'Niete!', glueck: 'Glückslos!', jackpot: 'Super Jackpot!', normal: 'Perfekt!' }[art] : verpasst.length ? 'Da war noch was!' : 'Geschafft!';
     const knoepfe = stapel.length ? [weiter()] : [], preis = l.stufe.preis, frei = Math.min(HOECHSTENS - stapel.length, Math.floor(STAND.stand.taler / preis));
     if (frei >= 1) knoepfe.push(kaufKnopf(l.id, 'Neues Los'));
     if (frei >= 3 && !stapel.length) knoepfe.push(kaufKnopf(l.id, '3 Lose', 3));
@@ -304,10 +316,12 @@
     notiz('<h2>' + titel + '</h2>'
       + '<p class="summe">' + (l.gewinn ? mitZeichen(l.gewinn) : '0') + ' Taler</p><p class="rekord">Das Los hat ' + zahl(preis) + ' gekostet.</p>'
       + (perfekt && art === 'niete' ? '<p>Hier war nur ein Treffer drin. Den hast du gefunden, mehr ging nicht!</p>' : '')
-      + (extra ? '<p>Alle ' + l.v.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + zahl(extra) + ' Taler extra.</p>' : '')
+      + (jackpot ? '<p>Alle Felder waren richtig, und du hast jedes gefunden. Dafür gibt es ' + zahl(extra) + ' Taler extra!</p>' : extra ? '<p>Alle ' + l.v.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + zahl(extra) + ' Taler extra.</p>' : '')
+      + (art === 'jackpot' && !jackpot ? '<p>Schade, hier waren <b>alle</b> Felder richtig. Das wäre der Super Jackpot gewesen!</p>' : '')
       + (verpasst.length ? '<p>Übersehen:</p><ul>' + verpasst.map(f => '<li>' + RL.fmt(f.ding.text) + '</li>').join('') + '</ul>' : '')
       + (schuld ? '<p>' + zahl(schuld) + ' Taler Minus konntest du nicht bezahlen. Sie werden mit den nächsten Treffern verrechnet.</p>' : '')
       + '<p class="rekord">' + (rekord ? 'Neuer Rekord für ein Los!' : 'Bestes Los: ' + zahl(STAND.stand.bestesLos) + ' Taler') + '</p>', knoepfe);
+    if (jackpot) RL.jackpot(extra, () => { const k = zettel && zettel.querySelector('button'); if (k) k.focus({ preventScroll: true }); });
   }
 
   function notizWeg() { if (zettel) { zettel.remove(); zettel = null; } }

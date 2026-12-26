@@ -3,6 +3,8 @@
 window.PIXEL = (function () {
   'use strict';
 
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
   function Raster(b, h) {
     const f = new Array(b * h).fill(null);
     const R = {
@@ -22,6 +24,9 @@ window.PIXEL = (function () {
         const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
         return R.im(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), (x, y) => { let drin = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, d] = p[i], [e, g] = p[j]; if ((d > y) !== (g > y) && x < (e - a) * (y - d) / (g - d) + a) drin = !drin; } return drin; }, c);
       },
+      // Punktraster für weiche Übergänge: dichte(x, y) von 0 (nichts) bis 1 (voll)
+      streuen(x0, y0, x1, y1, dichte, c) { return R.im(x0, y0, x1, y1, (x, y) => dichte(x, y) > (BAYER[(Math.floor(y) % 4) * 4 + Math.floor(x) % 4] + .5) / 16, c); },
+      linie(p, dicke, c) { p.slice(1).forEach(([x, y], i) => { const [a, b2] = p[i], n = Math.max(1, Math.ceil(Math.hypot(x - a, y - b2) * 1.5)); for (let k = 0; k <= n; k++) { const X = a + (x - a) * k / n, Y = b2 + (y - b2) * k / n; if (dicke <= 1) R.punkt(Math.floor(X), Math.floor(Y), c); else R.oval(X, Y, dicke / 2, dicke / 2, c); } }); return R; },
       // Umriss um alles bisher Gezeichnete
       umriss(c) {
         const alt = f.slice(), voll = (x, y) => x >= 0 && y >= 0 && x < b && y < h && alt[y * b + x];
@@ -86,6 +91,11 @@ window.PIXEL = (function () {
     glueckskatze() { return losBild('#fbd0d8', '#8c3a50', r => r.vieleck([[5, 9], [5, 4], [9, 7]], '#fffaf0').vieleck([[13, 9], [13, 4], [9, 7]], '#fffaf0').oval(9, 10, 5, 4.2, '#fffaf0').eck(6, 9, 8, 10, '#6b2438').eck(10, 9, 12, 10, '#6b2438').eck(6, 14, 12, 15.5, '#c22d3c').eck(8, 15, 10, 17, '#ffd23f')); },
     triple7() { return losBild('#c9222c', '#5b3606', r => { [3, 7, 11].forEach(x => r.eck(x, 6, x + 3, 8, '#ffd95c').vieleck([[x + 1.6, 8], [x + 3, 8], [x + 2, 14], [x + .4, 14]], '#ffd95c')); r.eck(2, 3, 16, 4, '#f2c14a').eck(2, 16, 16, 17, '#f2c14a'); }); },
     doppelglueck() { return losBild('#3f8a3a', '#0f3a1c', r => r.eck(3, 4, 15, 8, '#b9dced').oval(6, 13, 3, 3, '#e0b04a').oval(12, 13, 3, 3, '#e0b04a').oval(6, 13, 1.4, 1.4, '#fff6c2').oval(12, 13, 1.4, 1.4, '#fff6c2')); },
+    minidisco() { return losBild('#4a8bd0', '#24506f', r => r.eck(8.5, 2, 9.5, 6, '#ffffff').oval(9, 10.5, 5, 5, '#e6f1f9').wo((x, y) => Math.hypot(x - 9, y - 10.5) < 5 && (Math.floor(x / 2) + Math.floor(y / 2)) % 2 === 0, '#a3c4e0').eck(6, 7, 8, 9, '#ffffff').punkt(3, 4, '#ece83f').punkt(14, 5, '#ff8fc4').punkt(3, 15, '#9df29a')); },
+    adventskalender() { return losBild('#e21a24', '#7d0910', r => { r.eck(1, 1, 17, 6, '#7fd8ea').wo((x, y) => x > 1 && x < 17 && y > 5 && y < 7 + (Math.floor(x / 2) % 2), '#ffffff'); [[3, 9], [7, 9], [11, 9], [3, 13], [7, 13], [11, 13]].forEach(([x, y], i) => r.eck(x, y, x + 3, y + 3, i === 4 ? '#ffd84a' : '#8d0a12')); }); },
+    schildkroete() { return losBild('#28c0e0', '#0f6a80', r => r.oval(9, 5, 2, 2.4, '#5a8a34').vieleck([[4, 8], [2, 12], [4, 12], [6, 9]], '#5a8a34').vieleck([[14, 8], [16, 12], [14, 12], [12, 9]], '#5a8a34').oval(9, 11, 5, 5.4, '#1c3d12').oval(9, 11, 4, 4.4, '#5c8a2c').vieleck([[7, 9], [11, 9], [12, 11], [11, 13], [7, 13], [6, 11]], '#eef5f4')); },
+    strandgut() { return losBild('#e2b56f', '#26308f', r => r.eck(1, 1, 17, 7, '#5c82da').eck(1, 7, 17, 8, '#ffffff').vieleck([[9, 8.5], [10.3, 11.4], [13.6, 11.6], [11, 13.6], [12, 17], [9, 15], [6, 17], [7, 13.6], [4.4, 11.6], [7.7, 11.4]], '#d9562a')); },
+    schnellekohle() { return losBild('#e86a1c', '#3a1a1c', r => r.eck(1, 1, 17, 5, '#eaae1c').eck(3, 7, 11, 16, '#b4643f').vieleck([[5, 13], [6, 9.5], [8.4, 9], [10, 12], [9, 14.5], [6, 14.5]], '#17111a').punkt(7, 10, '#b9b2cc').eck(12, 9, 16, 14, '#854726').eck(13, 10, 15, 13, '#ffe27a')); },
     los1() { return losBild('#4fb0c6', '#10394a', r => r.oval(9, 10, 5, 5, '#10394a').oval(9, 10, 4, 4, '#4fb0c6').oval(9, 10, 1.6, 1.6, '#10394a')); },
     los2() { return losBild('#e2743d', '#5b1d10', r => r.vieleck([[10, 4], [5, 11], [8.4, 11], [7, 16], [13, 9], [9.6, 9], [11, 4]], '#5b1d10')); },
     los3() { return losBild('#7cc46a', '#1d4a23', r => r.vieleck([[9, 4.5], [14, 7.5], [14, 12.5], [9, 15.5], [4, 12.5], [4, 7.5]], '#1d4a23').vieleck([[9, 7], [12, 8.6], [12, 11.4], [9, 13], [6, 11.4], [6, 8.6]], '#7cc46a')); },

@@ -4,17 +4,17 @@
   window.LOSE = window.LOSE || {};
 
   const NAME = ['', 'Wasserstoff', 'Helium', 'Lithium', 'Beryllium', 'Bor', 'Kohlenstoff', 'Stickstoff', 'Sauerstoff', 'Fluor', 'Neon', 'Natrium', 'Magnesium', 'Aluminium', 'Silicium', 'Phosphor', 'Schwefel', 'Chlor', 'Argon', 'Kalium', 'Calcium', 'Scandium', 'Titan'];
-  // Leichteste Massenzahl von sechs aufeinanderfolgenden bekannten Isotopen (stabile und radioaktive)
+  // Leichteste Massenzahl von sieben aufeinanderfolgenden bekannten Isotopen (stabile und radioaktive)
   const AB = { C: 10, N: 12, O: 14, F: 17, Ne: 18, Na: 21, Mg: 23, Al: 25, Si: 27, P: 29, S: 32, Cl: 33, Ar: 36, K: 38, Ca: 40 };
 
   const varianten = Object.keys(AB).map(s => {
     const { Z, A, name } = RL.el(s), N = A - Z;
     const d = (p, n, gut, text) => ({ f: `${p}p${n}n`, symbol: `${p} p⁺`, name: `${n} n`, klasse: 'zwei', gut, text: `**${p} Protonen, ${n} Neutronen:** ${text}` });
-    const gut = [0, 1, 2, 3, 4, 5].map(i => AB[s] + i).filter(a => a !== A).map(a => d(Z, a - Z, true, `wieder ${name}, nur mit ${a - Z} statt ${N} Neutronen. Ein Isotop!`));
+    const gut = [0, 1, 2, 3, 4, 5, 6].map(i => AB[s] + i).filter(a => a !== A).map(a => d(Z, a - Z, true, `wieder ${name}, nur mit ${a - Z} statt ${N} Neutronen. Ein Isotop!`));
     const falsch = [-2, -1, 1, 2].flatMap(k => [A - Z - k, N].map(n => d(Z + k, n, false, `${Z + k} Protonen sind ${NAME[Z + k]}, nicht ${name}. Kein Isotop.`)));
     return {
       aufgabe: 'Rubbel nur Isotope davon frei!', gesucht: 'Isotope',
-      vorgabe: `<span class="nuklid"><i>${A}</i><i>${Z}</i></span>${s}<small>${Z} p⁺, ${N} n</small>`,
+      vorgabe: `<span class="nuklid"><i>${A}</i><i>${Z}</i></span>${s}<small>${Z} p⁺, ${N} n</small>`,
       tipp: `Isotope: **gleich viele Protonen** (hier ${Z}), aber eine **andere Neutronenzahl**.`,
       dinge: gut.concat(falsch)
     };

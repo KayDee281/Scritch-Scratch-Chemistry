@@ -22,14 +22,16 @@ const ding = (gut, i) => ({ f: (gut ? 'g' : 'b') + i, gut });
 
 const varianten = art => art.varianten || [art];
 
-test('jedes Los hat lauter verschiedene Felder, mindestens 1 richtiges und 1 falsches', () => {
+test('jedes Los hat lauter verschiedene Felder, mindestens 1 richtiges, selten lauter richtige', () => {
   const w = spiel();
+  let voll = 0, n = 0;
   for (const [id, art] of Object.entries(w.LOSE)) for (let i = 0; i < 500; i++) {
     const { v, dinge: d } = w.REGELN.neuesLos(id, art, w.STAND), gut = d.filter(x => x.gut).length;
     assert.ok(v.aufgabe && v.tipp && v.gesucht, id);
     assert.equal(new Set(d.map(x => x.f)).size, art.plaetze.length, id);
-    assert.ok(gut >= 1 && d.length - gut >= 1, id);
+    assert.ok(gut >= 1, id); n++; if (gut === d.length) voll++;
   }
+  assert.ok(voll / n > .015 && voll / n < .05, 'Super-Jackpot-Lose: ' + voll / n);
 });
 
 test('zwischen zwei gleichen Feldern liegen mindestens zwei andere Lose, und alles kommt vor', () => {
@@ -44,6 +46,13 @@ test('zwischen zwei gleichen Feldern liegen mindestens zwei andere Lose, und all
   }
 });
 
+test('auch am Anfang, wenn der Vorrat gerade zu Ende geht, wiederholt sich drei Lose lang nichts', () => {
+  for (let k = 0; k < 150; k++) { // jedes Mal ein frischer Spielstand
+    const w = spiel(), { pse, ionen } = w.LOSE;
+    for (const [id, art] of [['pse', pse], ['ionen', ionen]]) { const l = Array.from({ length: 9 }, () => w.REGELN.neuesLos(id, art, w.STAND).dinge.map(d => d.f)); for (let i = 0; i < 7; i++) assert.equal(new Set(l.slice(i, i + 3).flat()).size, 3 * art.plaetze.length, id + ' ab Los ' + (i + 1)); }
+  }
+});
+
 test('Ungesehenes kommt zuerst', () => {
   const w = spiel(), art = w.LOSE.stoffe, gesehen = new Set();
   for (let i = 0; i < 5; i++) w.REGELN.neuesLos('stoffe', art, w.STAND).dinge.forEach(d => { assert.ok(!gesehen.has(d.f)); gesehen.add(d.f); });
@@ -52,7 +61,7 @@ test('Ungesehenes kommt zuerst', () => {
 test('Inhalte aller Lose sind vollständig und eindeutig', () => {
   for (const [id, art] of Object.entries(spiel().LOSE)) varianten(art).forEach((v, i) => {
     assert.equal(new Set(v.dinge.map(d => d.f)).size, v.dinge.length, id + i);
-    assert.ok(v.dinge.filter(d => d.gut).length >= art.plaetze.length - 1 && v.dinge.filter(d => !d.gut).length >= art.plaetze.length - 1, id + i + ' hat genug Vorrat');
+    assert.ok(v.dinge.filter(d => d.gut).length >= art.plaetze.length && v.dinge.filter(d => !d.gut).length >= art.plaetze.length - 1, id + i + ' hat genug Vorrat');
     v.dinge.forEach(d => assert.ok(!/undefined|NaN|null/.test([d.text, d.f, d.symbol || '', d.name || ''].join(' ')), d.text));
   });
 });
@@ -71,7 +80,9 @@ test('Punkte, Freirubbeln und Abrechnung', () => {
   const niete = R.abrechnen([feld(true, true), feld(false, false), feld(false, false)], s);
   assert.equal(niete.art, 'niete'); assert.equal(niete.perfekt, true); assert.equal(niete.extra, 0);
   const a = R.abrechnen([feld(true, true), feld(true, false)], s);
-  assert.equal(a.perfekt, false); assert.equal(a.verpasst.length, 1);
+  assert.equal(a.perfekt, false); assert.equal(a.verpasst.length, 1); assert.equal(a.extra, 0);
+  const j = R.abrechnen([feld(true, true), feld(true, true)], s);
+  assert.equal(j.art, 'jackpot'); assert.equal(j.extra, 50, 'Super Jackpot: zehnfacher Wert');
 });
 
 test('Fehler mit leerer Kasse werden mit späteren Treffern verrechnet', () => {
@@ -114,10 +125,20 @@ test('Goldmine: jede Formel passt zu ihrer Einordnung, Zeichnung und Erklärung'
 });
 
 test('Rubbelfelder überlappen nicht und liegen auf dem Los', () => {
-  for (const [id, { plaetze, radius, form }] of Object.entries(spiel().LOSE)) plaetze.forEach(([x, y], i) => {
-    assert.ok(x - radius >= 2 && x + radius <= 118 && y - radius >= 5 && y + radius <= 126, id + ' Feld ' + i);
-    plaetze.slice(i + 1).forEach(([a, b]) => assert.ok((form === 'eck' ? Math.max(Math.abs(a - x), Math.abs(b - y)) : Math.hypot(a - x, b - y)) >= 2 * radius + 3, id + ' Feld ' + i));
-  });
+  const { LOSE, REGELN: R } = spiel();
+  for (const [id, art] of Object.entries(LOSE)) {
+    const n = art.plaetze.length, groesse = Array(n).fill(0);
+    assert.ok(n in R.TREFFER, id);
+    for (let y = .5; y < 160; y++) for (let x = .5; x < 120; x++) {
+      const d = art.plaetze.map((_, i) => R.abstand(art, i, x, y)), drin = d.filter(v => v <= 0).length;
+      assert.ok(drin <= 1, id + ' doppelt bei ' + x + '/' + y);
+      if (drin) { groesse[d.findIndex(v => v <= 0)]++; assert.ok(x > 2 && x < 118 && y > 5 && y < 126, id + ' ragt hinaus bei ' + x + '/' + y); if (!art.dicht && !art.formen) assert.ok([...d].sort((a, b) => a - b)[1] >= 2, id + ': Felder zu eng'); }
+    }
+    art.plaetze.forEach(([x, y], i) => {
+      assert.ok(R.abstand(art, i, x, y) < -6, id + ': Text von Feld ' + i + ' liegt mittig'); assert.ok(groesse[i] > 400, id + ' Feld ' + i + ' ist groß genug: ' + groesse[i]);
+      const [a, b, c, d] = R.kasten(art, i); assert.ok(a < x && b < y && c > x && d > y);
+    });
+  }
 });
 
 test('Apfelbaum: Paare und Begründungen stimmen mit dem Periodensystem überein', () => {
@@ -202,7 +223,7 @@ test('Wer alles weiß, macht meistens Gewinn, aber manchmal ist eine Niete dabei
     let gewinn = 0; const n = 20000;
     for (let i = 0; i < n; i++) {
       const gut = R.anzahlRichtig(felder), f = Array.from({ length: felder }, (_, k) => ({ ding: { gut: k < gut }, offen: k < gut })), a = R.abrechnen(f, s), plus = gut * s.richtig + a.extra - s.preis;
-      assert.equal(plus > 0, a.art !== 'niete'); if (plus > 0) gewinn++;
+      assert.equal(plus > 0, a.art !== 'niete'); if (a.art === 'jackpot') assert.equal(a.extra, s.jackpot); if (plus > 0) gewinn++;
     }
     assert.ok(gewinn / n > .77 && gewinn / n < .83, felder + ': ' + gewinn / n);
   }
@@ -239,19 +260,67 @@ test('Verbesserungen: Preise steigen, Wirkung bleibt im Rahmen, wird gespeichert
 
 test('Glück: Nieten werden mit jeder Stufe seltener, raten lohnt sich trotzdem nie', () => {
   const s = {}, w = spiel(s), R = w.REGELN, st = R.stufe(3), n = 40000;
-  for (const felder of Object.keys(R.TREFFER).map(Number)) for (let g = 0; g <= 5; g++) {
-    let nieten = 0, blind = 0, raten = 0;
-    for (let i = 0; i < n; i++) {
-      const gut = R.anzahlRichtig(felder, g), f = Array.from({ length: felder }, (_, k) => ({ ding: { gut: k < gut } }));
-      if (gut === 1) nieten++;
-      const summe = () => f.reduce((a, x) => a + (x.offen ? R.punkte(x.ding, st) : 0), 0) + R.abrechnen(f, st).extra - st.preis;
-      f.forEach(x => { x.offen = true; }); blind += summe(); f.forEach(x => { x.offen = Math.random() < .5; }); raten += summe();
-    }
+  for (const [felder, gewichte] of Object.entries(R.TREFFER).map(([f, g]) => [Number(f), g])) for (let g = 0; g <= 5; g++) {
+    let nieten = 0; for (let i = 0; i < n; i++) if (R.anzahlRichtig(felder, g) === 1) nieten++;
     assert.ok(Math.abs(nieten / n - (.2 - .03 * g)) < .01, felder + ' Felder, Stufe ' + g + ': ' + nieten / n);
-    assert.ok(blind < 0 && raten < 0, felder + ' Felder, Stufe ' + g + ': blind ' + (blind / n).toFixed(1) + ', raten ' + (raten / n).toFixed(1));
+    // Genau ausgerechnet: mittlerer Gewinn, wenn jedes Feld mit Wahrscheinlichkeit p aufgerubbelt wird, egal was drunter ist
+    const summe = gewichte.reduce((a, x) => a + x[1], 0), q = R.nieten(g), j = R.JACKPOT.anteil;
+    const verteilung = [[1, q], [felder, j], ...gewichte.map(([k, gew]) => [k, (1 - q - j) * gew / summe])];
+    const mittel = p => verteilung.reduce((a, [k, anteil]) => a + anteil * (k * p * st.richtig + (felder - k) * p * st.falsch + p ** k * (1 - p) ** (felder - k) * (k === felder ? st.jackpot : k === 1 ? 0 : st.perfekt) - st.preis), 0);
+    for (let p = .1; p <= 1.001; p += .1) assert.ok(mittel(p) < 0, felder + ' Felder, Stufe ' + g + ', p ' + p.toFixed(1) + ': ' + mittel(p).toFixed(2));
   }
   // Wirkt im echten Los und bleibt gespeichert
   w.STAND.taler(100); w.STAND.verbessern('glueck', 100); assert.equal(spiel(s).STAND.stand.glueck, 1);
   const anteil = g => { w.STAND.stand.glueck = g; let k = 0; for (let i = 0; i < 4000; i++) if (w.REGELN.neuesLos('stoffe', w.LOSE.stoffe, w.STAND).dinge.filter(d => d.gut).length === 1) k++; return k / 4000; };
   assert.ok(anteil(0) > .17); assert.ok(anteil(5) < .07);
+});
+
+test('Mini Disco: Verteilung stimmt genau dann, wenn das Feld als richtig gilt', () => {
+  const { LOSE, RL } = spiel();
+  for (const d of LOSE.stufen.dinge) {
+    const v = d.name.split('·').map(Number), e = RL.elemente.find(x => x.s === d.f.split(' ')[0]);
+    assert.equal(d.symbol, `<sub>${e.Z}</sub>${e.s}`);
+    const soll = []; for (let rest = e.Z, i = 0; rest > 0; i++) { soll.push(Math.min(rest, [2, 8, 8, 2][i])); rest -= soll[i]; }
+    assert.equal(v.join() === soll.join(), d.gut, d.f); if (!d.gut) assert.ok(d.text.includes('Richtig: ' + soll.join('·')), d.text);
+    const m = /Das sind (\d+), \S+ hat aber (\d+)/.exec(d.text); if (m) { assert.equal(v.reduce((a, b) => a + b), Number(m[1])); assert.equal(e.Z, Number(m[2])); assert.notEqual(m[1], m[2]); }
+    const f = /Stufe (\d) fasst nur (\d)/.exec(d.text); if (f) assert.ok(v[f[1] - 1] > Number(f[2]), d.text);
+  }
+});
+
+test('Adventskalender: Pauli, Hund und Anzahl stimmen, Begründung passt zum Fehler', () => {
+  for (const d of spiel().LOSE.orbitale.dinge) {
+    const [, art, e] = /^\d([sp])(\d) /.exec(d.f), k = d.kaestchen, n = k.join('').length;
+    assert.equal(k.length, art === 's' ? 1 : 3);
+    const pauli = k.every(x => x !== 'uu' && x !== 'dd'), anzahl = n === Number(e), hund = !(k.includes('ud') && k.includes('')), spin = new Set(k.filter(x => x.length === 1)).size <= 1;
+    assert.equal(pauli && anzahl && hund && spin, d.gut, d.f);
+    if (!d.gut) assert.ok(!anzahl ? d.text.includes(`${n} Pfeil`) : !pauli ? /verschiedene Richtungen/.test(d.text) : !hund ? /Erst kommt in jedes/.test(d.text) : /dieselbe Richtung/.test(d.text), d.text);
+  }
+});
+
+test('Kratz mich!: Ladungen folgen aus der Hauptgruppe, das Edelgas stimmt', () => {
+  const Z = { H: 1, He: 2, Li: 3, Be: 4, N: 7, O: 8, F: 9, Ne: 10, Na: 11, Mg: 12, Al: 13, P: 15, S: 16, Cl: 17, Ar: 18, K: 19, Ca: 20, Se: 34, Br: 35, Kr: 36, Rb: 37, Sr: 38, Te: 52, I: 53, Xe: 54, Cs: 55, Ba: 56 }, GAS = { Helium: 2, Neon: 10, Argon: 18, Krypton: 36, Xenon: 54 };
+  for (const d of spiel().LOSE.ionen.dinge) {
+    const [, s, n, z] = /^([A-Z][a-z]?)\^(\d?)([+-])$/.exec(d.f), q = (Number(n) || 1) * (z === '+' ? 1 : -1), rest = Z[s] - q;
+    assert.equal(Object.values(GAS).includes(rest) && !Object.values(GAS).includes(Z[s]), d.gut, d.f);
+    if (d.gut) assert.ok(d.text.includes('außen wie ' + Object.keys(GAS).find(g => GAS[g] === rest)), d.text);
+  }
+});
+
+test('Strandgut: Atome richtig gezählt', () => {
+  const { LOSE, RL } = spiel();
+  for (const d of LOSE.formeln.dinge) {
+    const [, k, f, n, e] = /^(?:(\d) )?(\S+) (\d+)([A-Z][a-z]?)$/.exec(d.f), soll = (Number(k) || 1) * RL.atome(f)[e];
+    assert.equal(Number(n) === soll, d.gut, d.f); assert.ok(d.text.includes(`${soll} ${e}.`), d.text); assert.equal(d.name, `${n} × ${e}`);
+  }
+});
+
+test('Schnelle Kohle: richtig heißt ausgeglichen, mit kleinsten ganzen Zahlen', () => {
+  const { LOSE } = spiel();
+  const seite = t => { const z = {}; for (const [, k, f] of t.matchAll(/(?:^|\+ )(\d*) ?([A-Z]\w*)/g)) for (const [, e, n] of f.matchAll(/([A-Z][a-z]?)(\d*)/g)) z[e] = (z[e] || 0) + (Number(k) || 1) * Number(n || 1); return z; };
+  for (const d of LOSE.gleichungen.dinge) {
+    const [a, b] = d.f.split(' -> ').map(seite); assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), d.f);
+    assert.equal(Object.keys(a).every(e => a[e] === b[e]), d.gut, d.f);
+    if (d.gut) { const k = d.f.split(/ -> | \+ /).map(t => Number(/^\d+/.exec(t)) || 1); assert.ok(![2, 3].some(t => k.every(x => x % t === 0)), 'kleinste Zahlen: ' + d.f); }
+    for (const [, n, e] of d.text.split('**')[2].split(', rechts')[0].matchAll(/(\d+) ([A-Z][a-z]?)(?![a-z])/g)) assert.equal(a[e], Number(n), d.text);
+  }
 });

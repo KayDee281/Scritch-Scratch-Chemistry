@@ -36,6 +36,7 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `js/regeln.js`: reine Spiellogik (`REGELN`): ziehen, werten, abrechnen. Neue Logik hierher, mit Test.
 - `js/teller.js`: Nebenjob Teller waschen (`RL.teller`)
 - `js/los.js`: Spielmechanik eines Loses (auflegen, rubbeln, werten, Telefon, Mülleimer, Tastatur)
+- `js/jackpot.js`: Vollbild „Super Jackpot“ mit Diamantenregen (`RL.jackpot`). Fünfmal schnell auf die Taler tippen zeigt ihn zum Testen ohne Gewinn.
 - `js/erklaerung.js`: Spielerklärung (fünf Seiten), beim ersten Start automatisch, danach über den Knopf „?“
 - `lose/*.js`: je Los eine Datei mit Titel, Aufgabe, Tipp, Feldern und Zeichnung (`LOSE[themaId]`). Ein Thema ohne Los erscheint als „Gesperrt“.
 - `tests/`: `logik.test.js` (Spiellogik, Inhalte), `browser.js` (ganzes Spiel in fünf Bildschirmgrößen)
@@ -50,12 +51,12 @@ Lerninhalte, eingebunden, **noch nicht vom Nutzer freigegeben**. Bisher nutzt di
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
 
 ## Spielprinzip (vom Nutzer bestätigt)
-1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 5 oder 6 Felder, davon mindestens 1 richtig und 1 falsch.
+1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 5 bis 7 Felder, mindestens 1 richtig, fast immer auch 1 falsch.
 2. Anrubbeln ist kostenlos. Erst ein ganz freigerubbeltes Feld zählt (Goldmine: richtig +5, falsch −3). Angezeigt wird nur die Zahl, **keine rote oder grüne Hinterlegung**. Immer mit Erklärung.
 3. Sind nur noch falsche Felder übrig: Los in den Mülleimer. Der Gewinn bleibt. Übersehene richtige Felder werden erklärt.
-4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10), außer bei einer Niete.
+4. Alles gefunden ohne Fehler: Bonus (Goldmine: +10), außer bei einer Niete. **Super Jackpot** (Wunsch des Nutzers): Bei rund 3 von 100 Losen sind alle Felder richtig. Wer alle freirubbelt, bekommt das Zehnfache eines Feldes und den Jackpot-Bildschirm (`JACKPOT`).
 5. **Lose kosten Taler**, man kann bis auf 0 fallen (nie darunter). Fehler mit leerer Kasse werden mit den nächsten Treffern verrechnet, solange Lose auf dem Tisch liegen. **Teller waschen** ist immer gratis und bringt 3 Taler je Teller.
-6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 120 %, Fehler −60 %, Bonus 200 %, Freischalten 3-mal der Wert des vorigen Loses. **Das ganze Spiel (22 Lose) soll etwa 30 Minuten dauern** (Test „Spieldauer“). **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Tests simulieren verschieden starke Spieler.
+6. **Preisleiter** in `js/regeln.js` (`WERTE`, `stufe()`): Alles hängt am Wert eines richtigen Feldes. Los 120 %, Fehler −60 %, Bonus 200 %, Freischalten 3-mal der Wert des vorigen Loses. **Das ganze Spiel (22 Lose) soll etwa 30 Minuten dauern** (Test „Spieldauer“). **Nieten:** Rund jedes fünfte Los hat nur einen Treffer und bringt auch bei perfektem Spiel weniger, als es kostet (`TREFFER`). Sonst macht Gewinn, wer alles weiß. Blind alles aufrubbeln muss immer Verlust machen, auch mit vollem Glück und Jackpots. Tests rechnen das nach und simulieren verschieden starke Spieler.
 7. Fragen, die nicht auf Felder passen (z. B. Gleichungen ausgleichen), werden Bonusaufgaben auf dem Los.
 8. **Abwechslung:** Jedes Los bringt andere Inhalte. `ziehen()` in `js/regeln.js` nimmt zuerst Ungesehenes, dann lange nicht Gezeigtes, und merkt sich das im Speicher. Jedes neue Los braucht einen großen Vorrat: etwa 25 richtige und 25 falsche Dinge, je mit Begründung.
 
@@ -76,6 +77,11 @@ Pixelart nach Vorlage: buntes Motiv, großer Titel, gezackter Rand, silberne Rub
 | Lucky Cat | rosa, Kirschblüten, Winkekatze, 6 Pfotenfelder, Bonusfeld | Periodensystem („Glückskatze“) |
 | Two $ Win | grün, gelbe Schrift, breiter Folienstreifen, 6 eckige Felder | Isotope („Doppelglück“) |
 | Mega 777 | rot und gold, blaues Feld mit 6 runden Feldern, Bonusfeld | Protonen, Neutronen, Elektronen („Triple 7“) |
+| Mini Scratch | blau, schräger Titel, Smiley, 5 runde Felder, Tafel mit Discokugel | Energiestufen („Mini Disco“) |
+| Xmas Countdown | Schlitten, Schneekante, rote Türchen mit Zahlen, 24 mit Stern | Orbitale („Adventskalender“) |
+| Scratch my Back | Meer, Schildkröte, 7 Felder im Panzer | Ionen („Kratz mich!“) |
+| Sand Dollars | Strand, Metalldetektor, versetzte Sandfelder | Formeln lesen („Strandgut“) |
+| Quick Cash | orange, eine große Kupferfläche, Bonuskasten mit Stern | Reaktionsgleichungen („Schnelle Kohle“) |
 
 Die Glückskatze fragt **nur** Metall oder Nichtmetall. Perioden und Hauptgruppen hat der Nutzer dort als verwirrend gestrichen.
 
@@ -83,7 +89,7 @@ Die Glückskatze fragt **nur** Metall oder Nichtmetall. Perioden und Hauptgruppe
 
 **Alle Vorlagen sind aufgebraucht.** Für weitere Lose zuerst neue beim Nutzer anfordern.
 
-Ein Los kann statt `aufgabe`/`dinge` mehrere `varianten` haben (je mit eigener Aufgabe, `vorgabe`, Tipp und Feldern), die sich abwechseln. `form: 'eck'` macht eckige Felder, `bonus: true` zeigt den Bonus auf dem Los.
+Ein Los kann statt `aufgabe`/`dinge` mehrere `varianten` haben (je mit eigener Aufgabe, `vorgabe`, Tipp und Feldern), die sich abwechseln. `form: 'eck'` macht eckige Felder, `radius: [b, h]` Rechtecke, `formen` beliebige Vielecke (Panzer), `folie(r)` zeichnet eine eigene Rubbelfolie, `ding.male(r, x, y)` ein Bild ins Feld, `ding.schild` ist fertiger Text, `bonus: true` zeigt den Bonus auf dem Los.
 
 Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil` die Farben und Lage von Titel und Aufgabe selbst fest.
 
@@ -95,7 +101,9 @@ Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil
 - [x] Zweites Los „Apfelbaum“
 - [x] Preisleiter, Lose kaufen und freischalten, Teller waschen
 - [x] Lose 3 bis 5: „Glückskatze“, „Triple 7“, „Doppelglück“ (Inhalte noch nicht freigegeben)
-- [ ] Weitere Lose (braucht neue Vorlagen), Stufen
+- [x] Lose 6 bis 10: „Mini Disco“, „Adventskalender“, „Kratz mich!“, „Strandgut“, „Schnelle Kohle“ (Inhalte noch nicht freigegeben)
+- [x] Super Jackpot
+- [ ] Lose 11 bis 22 (braucht neue Vorlagen), Stufen
 - [ ] Erklärkarten vor dem Üben
 - [x] Upgrades Münzgröße, Rubbelkraft und Glück
 - [ ] Geräte

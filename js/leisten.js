@@ -25,11 +25,14 @@
   }
 
   // ---------- Lose ----------
+  // Lange Wörter dürfen in der schmalen Leiste getrennt werden (weiches Trennzeichen)
+  const trennen = s => s.replace(/(Advents|Reaktions|Elektronenpaar)(?=[a-z])/g, '$1\u00ad');
   RL.themen.forEach((t, i) => {
     const frei = !!LOSE[t.id], li = neu('li'), k = neu('button', 'los' + (frei ? '' : ' zu'));
     const text = neu('span', 'text');
     if (frei) {
-      text.append(neu('span', 'name', LOSE[t.id].titel), neu('span', 'thema', t.titel));
+      k.dataset.id = t.id;
+      text.append(neu('span', 'name', trennen(LOSE[t.id].titel)), neu('span', 'thema', trennen(t.titel)));
       const s = REGELN.stufe(i), preis = neu('span', 'preis'); text.append(preis);
       const stufe = neu('span', 'stufe', 'Stufe 1'); stufe.append(neu('i')); text.append(stufe);
       k.addEventListener('click', () => RL.losWaehlen(t.id));

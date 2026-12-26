@@ -12,10 +12,11 @@ async function pruefen(browser, id, name, [width, height]) {
   await p.goto(seite);
   await p.evaluate(() => localStorage.setItem('rubbellabor.v1', JSON.stringify({ taler: 5000, frei: RL.themen.map(t => t.id) }))); await p.reload(); await p.evaluate(() => document.fonts.ready);
   assert.equal(await p.title(), 'Scritch Scratch Chemistry');
-  const { titel, PLAETZE } = await p.evaluate(id => ({ titel: LOSE[id].titel, PLAETZE: LOSE[id].plaetze }), id);
+  const PLAETZE = await p.evaluate(id => LOSE[id].plaetze, id);
   const st = await p.evaluate(id => REGELN.stufe(RL.themen.findIndex(t => t.id === id)), id), nach = 5000 - st.preis;
   const taler = async () => zahl(await p.textContent('#taler b')), foto = n => ordner && p.screenshot({ path: path.join(ordner, id + '-' + name + n + '.png') });
-  const auflegen = async () => { await p.click(`.los:has-text("${titel}")`); await p.waitForTimeout(350); };
+  // Ohne Super Jackpot, damit immer ein falsches Feld dabei ist. Der hat einen eigenen Test.
+  const auflegen = async () => { await p.evaluate(() => { REGELN.JACKPOT.anteil = 0; }); await p.click(`.los[data-id="${id}"]`); await p.waitForTimeout(350); };
   const formeln = () => p.evaluate(() => RL.grossesLos().felder.map(f => (RL.grossesLos().v.vorgabe || RL.grossesLos().v.aufgabe) + f.ding.f));
   await foto('-start');
   await auflegen();
@@ -26,24 +27,25 @@ async function pruefen(browser, id, name, [width, height]) {
   // Jeder Text und jede Formel passt in ihr Feld
   assert.deepEqual(await p.evaluate(id => {
     const t = document.querySelector('.los-text'), alt = t.innerHTML, f = document.querySelector('.los-formel'), altF = f.innerHTML, s = document.querySelector('.folie').getBoundingClientRect().width / 120, zu = [];
-    const breit = LOSE[id].radius * 2;
+    const breit = 2 * (LOSE[id].radius[0] || LOSE[id].radius);
     const passt = (html, was) => { RL.hinweis(html); if (t.scrollHeight > t.clientHeight + 1) zu.push('Text ' + was + ' ' + t.scrollHeight + '/' + t.clientHeight); };
     const alle = LOSE[id].varianten || [LOSE[id]], klasse = f.className;
     alle.forEach((v, i) => passt('<b>Ring, ring!</b> ' + RL.fmt(v.tipp), 'Tipp ' + i));
     for (const d of alle.flatMap(v => v.dinge)) {
-      passt(RL.fmt(d.text), d.f); f.className = 'los-formel ' + (d.symbol ? 'paar ' + (d.klasse || '') : '');
-      f.innerHTML = d.symbol ? `<b>${d.symbol}</b><span>${d.name}</span>` : RL.formel(d.f); if (f.offsetWidth > breit * s) zu.push('Formel ' + d.f);
+      passt(RL.fmt(d.text), d.f); f.className = 'los-formel ' + (d.symbol ? 'paar ' : '') + (d.klasse || '');
+      f.innerHTML = d.schild || (d.symbol ? `<b>${d.symbol}</b><span>${d.name}</span>` : RL.formel(d.f)); if (f.offsetWidth > breit * s) zu.push('Formel ' + d.f + ' ' + (f.offsetWidth / s).toFixed(1));
+      if (LOSE[id].radius[1] && f.offsetHeight > 2 * LOSE[id].radius[1] * s) zu.push('zu hoch ' + d.f);
     }
     RL.hinweis(alt); f.innerHTML = altF; f.className = klasse;
     for (const q of ['.los-titel', '.los-aufgabe', '.los-bonus', '.los-vorgabe']) { const e = document.querySelector(q); if (e) { const b = document.createRange(); b.selectNodeContents(e); if (b.getBoundingClientRect().width > (q === '.los-bonus' ? 19 : 112) * s) zu.push('zu breit ' + q); } }
     return zu;
   }, id), []);
 
+  // Zeile für Zeile durch das Feld, immer innerhalb seiner Form. Beim Anrubbeln nur das obere Stück.
   const rubbeln = async (i, ganz) => {
-    const X = r.x + PLAETZE[i][0] * s, Y = r.y + PLAETZE[i][1] * s;
-    await p.mouse.move(X - 11 * s, Y - 8 * s); await p.mouse.down();
-    for (let k = 0; k < (ganz ? 9 : 3); k++) await p.mouse.move(X + (k % 2 ? -15 : 15) * s, Y + (-13 + k * 3.3) * s, { steps: 4 });
-    await p.mouse.up();
+    const weg = await p.evaluate(([id, i]) => { const a = LOSE[id], [x0, y0, x1, y1] = REGELN.kasten(a, i), w = []; for (let y = y0 + 1.5; y < y1; y += 3) { const xs = []; for (let x = x0; x <= x1; x++) if (REGELN.abstand(a, i, x, y) <= 0) xs.push(x); if (xs.length) w.push(...(w.length % 4 ? [[xs[xs.length - 1], y], [xs[0], y]] : [[xs[0], y], [xs[xs.length - 1], y]])); } return w; }, [id, i]);
+    const [erster, ...rest] = (ganz ? weg : weg.slice(0, 4)).map(([x, y]) => [r.x + x * s, r.y + y * s]);
+    await p.mouse.move(...erster); await p.mouse.down(); for (const w of rest) await p.mouse.move(...w, { steps: 4 }); await p.mouse.up();
   };
   const erste = await formeln(), istGut = await p.evaluate(() => RL.grossesLos().felder.map(f => f.ding.gut));
   const alleFelder = PLAETZE.map((_, i) => i), gut = alleFelder.filter(i => istGut[i]), schlecht = alleFelder.filter(i => !istGut[i]);
@@ -74,7 +76,7 @@ async function pruefen(browser, id, name, [width, height]) {
   else for (let i = 0; i < 3; i++) assert.equal(new Set(alle.slice(i * PLAETZE.length, (i + 3) * PLAETZE.length)).size, 3 * PLAETZE.length, 'drei Lose hintereinander ohne Wiederholung');
 
   // Mehrere Lose: kaufen, wechseln, verschieben, voller Tisch
-  for (let i = 0; i < 7; i++) { await p.click(`.los:has-text("${titel}")`); }
+  for (let i = 0; i < 7; i++) { await p.click(`.los[data-id="${id}"]`); }
   assert.equal(await p.locator('.rubbellos').count(), 6); assert.match(await p.textContent('.rubbellos:not(.klein) .los-text'), /Tisch ist voll/);
   await p.waitForTimeout(450); await foto('-viele');
   for (let i = 0; i < 5; i++) { // jedes wartende Los lässt sich an einer freien Stelle antippen
@@ -109,6 +111,29 @@ async function pruefen(browser, id, name, [width, height]) {
 }
 
 // Von null anfangen: Teller waschen, Los kaufen, pleite gehen, wieder spülen
+// Super Jackpot: Los mit lauter richtigen Feldern freirubbeln, feiern, einsammeln
+async function jackpot(browser, _, name, [width, height]) {
+  const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = []; p.setDefaultTimeout(6000);
+  p.on('pageerror', e => fehler.push(e.message));
+  const foto = n => ordner && p.screenshot({ path: path.join(ordner, 'jackpot-' + name + n + '.png') });
+  await p.goto(seite); await p.evaluate(() => localStorage.setItem('rubbellabor.v1', JSON.stringify({ taler: 100, erklaert: 1 }))); await p.reload(); await p.evaluate(() => document.fonts.ready);
+  await p.evaluate(() => { REGELN.JACKPOT.anteil = 1; }); await p.evaluate(() => { const alt = REGELN.neuesLos; let l; do l = alt('stoffe', LOSE.stoffe, STAND); while (l.dinge.some(d => !d.gut)); REGELN.neuesLos = () => l; });
+  await p.click('.los:has-text("Goldmine")'); await p.waitForTimeout(350);
+  const r = await p.locator('.folie').boundingBox(), s = r.width / 120, plaetze = await p.evaluate(() => LOSE.stoffe.plaetze);
+  for (const [x, y] of plaetze) { await p.mouse.move(r.x + (x - 12) * s, r.y + (y - 12) * s); await p.mouse.down(); for (let k = 0; k < 9; k++) await p.mouse.move(r.x + (x + (k % 2 ? -13 : 13)) * s, r.y + (y - 12 + k * 3) * s, { steps: 4 }); await p.mouse.up(); }
+  await p.waitForSelector('.jackpot'); await p.keyboard.press('Escape'); assert.equal(await p.locator('.jackpot').count(), 1, 'nicht aus Versehen weggetippt'); const taler = async () => zahl(await p.textContent('#taler b'));
+  assert.equal(await taler(), 100 - 6 + 6 * 5 + 50, 'Gewinn ist sofort gebucht');
+  await p.waitForTimeout(500); await foto('-1');
+  await p.keyboard.press('m'); await p.keyboard.press('t');
+  await p.waitForFunction(() => /\+50 Taler/.test(document.querySelector('.jackpot-summe').textContent), null, { timeout: 15000 }); await foto('-2');
+  assert.ok(await p.evaluate(() => { const m = document.querySelector('.jackpot-mitte').getBoundingClientRect(); return m.left >= 0 && m.right <= innerWidth && m.top >= 0 && m.bottom <= innerHeight && [...document.querySelectorAll('.jackpot h2 span')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }); }), 'alles im Bild');
+  await p.click('.jackpot .knopf'); assert.equal(await p.locator('.jackpot').count(), 0); assert.match(await p.textContent('.zettel'), /Super Jackpot!.*50 Taler extra/);
+  assert.ok(await p.evaluate(() => document.activeElement.classList.contains('knopf')), 'Tastatur geht auf dem Zettel weiter');
+  for (let i = 0; i < 5; i++) await p.click('#taler'); await p.waitForSelector('.jackpot.bereit'); assert.match(await p.textContent('.jackpot'), /ohne Gewinn/); await p.keyboard.press('Enter'); assert.equal(await p.locator('.jackpot').count(), 0); assert.equal(await taler(), 174);
+  assert.deepEqual(fehler, []);
+  await c.close();
+}
+
 async function teller(browser, _, name, [width, height]) {
   const c = await browser.newContext({ viewport: { width, height }, hasTouch: name !== 'pc' }), p = await c.newPage(), fehler = []; p.setDefaultTimeout(6000);
   p.on('pageerror', e => fehler.push(e.message));
@@ -165,8 +190,8 @@ async function teller(browser, _, name, [width, height]) {
   const p = await browser.newPage(); await p.goto(seite);
   const ids = await p.evaluate(() => Object.keys(LOSE)); await p.close();
   const nur = process.argv[3]; // z. B. pse: nur dieses Los testen
-  const faelle = [...ids, 'teller'].filter(id => !nur || nur.split(',').includes(id)).flatMap(id => Object.keys(GROESSEN).map(n => [id, n])), erg = [], schub = Math.max(4, Math.min(15, 4 * os.cpus().length));
-  for (let i = 0; i < faelle.length; i += schub) erg.push(...await Promise.allSettled(faelle.slice(i, i + schub).map(([id, n]) => (id === 'teller' ? teller : pruefen)(browser, id, n, GROESSEN[n]))));
+  const faelle = [...ids, 'teller', 'jackpot'].filter(id => !nur || nur.split(',').includes(id)).flatMap(id => Object.keys(GROESSEN).map(n => [id, n])), erg = [], schub = Math.max(4, Math.min(15, 4 * os.cpus().length));
+  for (let i = 0; i < faelle.length; i += schub) erg.push(...await Promise.allSettled(faelle.slice(i, i + schub).map(([id, n]) => ({ teller, jackpot }[id] || pruefen)(browser, id, n, GROESSEN[n]))));
   erg.forEach((e, i) => console.log(e.status === 'fulfilled' ? 'ok     ' : 'FEHLER ', faelle[i].join(' '), e.reason ? e.reason.message : ''));
   await browser.close();
   if (erg.some(e => e.reason)) process.exitCode = 1;
