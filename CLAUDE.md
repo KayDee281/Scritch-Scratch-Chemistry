@@ -22,11 +22,16 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `css/style.css`: Gestaltung. Die Variablen `--oben/--unten/--links/--rechts` legen die Lage der Tischfläche fest.
 - `js/untergrund.js`: zeichnet Wand und Holztisch im Pixel-Look um das Element `#tisch`
 
-Entwürfe, **noch nicht in `index.html` eingebunden**:
+- `js/pixel.js`: Pixelzeichner für Gegenstände und Symbole (`PIXEL.bild('telefon')`)
+- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Kaufen und Speichern fehlen noch.
+- `fonts/`: Pixelify Sans (OFL)
+
+Lerninhalte, eingebunden. Bisher nutzt die Losliste nur die Thementitel:
 - `js/kern.js`: Textformat (`{H2O}`, `{SO4^2-}`), Elementdaten, Bauhelfer für Aufgaben
 - `js/bilder.js`: Zeichnungen als SVG (Atome, Moleküle, Diagramme)
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
 
 ## Stand
 - [x] Untergrund
+- [x] Telefon, Waschbecken, Mülleimer (nur Deko), Leisten links und rechts
 - [ ] alles Weitere nach Absprache

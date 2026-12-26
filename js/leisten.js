@@ -1,0 +1,60 @@
+/* Leisten: Taler, Lose und Geräte links, Verbesserungen rechts, dazu die Gegenstände im Raum */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const neu = (tag, klasse, text) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; };
+
+  // Startstand. Wird später aus dem Speicher geladen.
+  const stand = { taler: 0, los: RL.themen[0].id, frei: 1 };
+  const VERBESSERUNGEN = [
+    { bild: 'muenze', name: 'Münzgröße', preis: 50 },
+    { bild: 'kraft', name: 'Rubbelkraft', preis: 50 },
+    { bild: 'glueck', name: 'Glück', preis: 100 }
+  ];
+
+  ['telefon', 'waschbecken', 'eimer'].forEach(n => $('#raum').append(PIXEL.bild(n)));
+  $('#taler').prepend(PIXEL.bild('taler'));
+  $('#taler b').textContent = stand.taler;
+
+  // ---------- Lose ----------
+  RL.themen.forEach((t, i) => {
+    const frei = i < stand.frei, li = neu('li'), k = neu('button', 'los' + (frei ? '' : ' zu'));
+    const text = neu('span', 'text');
+    if (frei) {
+      text.append(neu('span', 'name', t.titel), neu('span', 'preis', 'gratis'));
+      const stufe = neu('span', 'stufe', 'Stufe 1'); stufe.append(neu('i')); text.append(stufe);
+      k.setAttribute('aria-pressed', t.id === stand.los);
+      k.append(PIXEL.bild('los' + t.k), text);
+    } else {
+      k.disabled = true;
+      text.append(neu('span', 'name', 'Gesperrt'));
+      k.append(PIXEL.bild('schloss'), text);
+    }
+    li.append(k); $('#lose').append(li);
+  });
+
+  // ---------- Verbesserungen ----------
+  VERBESSERUNGEN.forEach(v => {
+    const li = neu('li'), k = neu('button', 'verb'), text = neu('span', 'text');
+    text.append(neu('span', 'name', v.name), neu('span', 'preis' + (stand.taler < v.preis ? ' teuer' : ''), v.preis + ' Taler'), neu('span', 'stufe', 'Stufe 1'));
+    k.append(PIXEL.bild(v.bild), text);
+    k.disabled = stand.taler < v.preis;
+    li.append(k); $('#verbesserungen').append(li);
+  });
+
+  // ---------- Reiter ----------
+  const reiter = [...document.querySelectorAll('[role=tab]')];
+  const waehlen = r => reiter.forEach(x => {
+    const an = x === r;
+    x.setAttribute('aria-selected', an); x.tabIndex = an ? 0 : -1;
+    document.getElementById(x.getAttribute('aria-controls')).hidden = !an;
+  });
+  reiter.forEach((r, i) => {
+    r.addEventListener('click', () => waehlen(r));
+    r.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const z = reiter[(i + 1) % reiter.length]; waehlen(z); z.focus();
+    });
+  });
+})();

@@ -45,6 +45,7 @@
   function zeichnen() {
     const w = innerWidth, h = innerHeight;
     const px = Math.max(2, Math.round(Math.min(w, h) / 250)); // Kantenlänge eines Rasterpunkts
+    document.documentElement.style.setProperty('--px', px + 'px'); // auch für die Gegenstände
     const B = Math.ceil(w / px), H = Math.ceil(h / px);
     leinwand.width = B;
     leinwand.height = H;

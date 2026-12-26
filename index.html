@@ -11,6 +11,31 @@
   <canvas id="untergrund" aria-hidden="true"></canvas>
   <!-- Tischfläche: hier liegen später die Lose. Der Tisch wird um dieses Element herum gezeichnet. -->
   <main id="tisch"></main>
+  <div id="raum" aria-hidden="true"></div>
+
+  <aside id="links" aria-label="Lose und Geräte">
+    <p id="taler"><b>0</b><span class="nur-vorlesen"> Taler</span></p>
+    <div class="reiter" role="tablist">
+      <button role="tab" id="r-lose" aria-controls="p-lose" aria-selected="true">Lose</button>
+      <button role="tab" id="r-geraete" aria-controls="p-geraete" aria-selected="false" tabindex="-1">Geräte</button>
+    </div>
+    <div class="fach" id="p-lose" role="tabpanel" aria-labelledby="r-lose"><ul id="lose"></ul></div>
+    <div class="fach" id="p-geraete" role="tabpanel" aria-labelledby="r-geraete" hidden><p class="leer">Noch keine Geräte</p></div>
+  </aside>
+
+  <aside id="rechts" aria-labelledby="t-verb">
+    <h2 id="t-verb">Upgrades</h2>
+    <ul id="verbesserungen"></ul>
+  </aside>
+
   <script src="js/untergrund.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/kern.js"></script>
+  <script src="js/bilder.js"></script>
+  <script src="inhalt/0-grundlagen.js"></script>
+  <script src="inhalt/1-atombau.js"></script>
+  <script src="inhalt/2-salze.js"></script>
+  <script src="inhalt/3-molekuele.js"></script>
+  <script src="js/leisten.js"></script>
 </body>
 </html>

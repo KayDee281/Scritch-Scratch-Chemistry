@@ -1,9 +1,30 @@
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('../fonts/pixelify-sans.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
-  /* Abstand der Tischfläche zum Bildschirmrand. Links und rechts ist Platz für die späteren Leisten. */
+  /* Abstand der Tischfläche zum Bildschirmrand. Links und rechts liegen die Leisten. */
   --oben: 10vh;
   --unten: 14vh;
   --links: 19vw;
   --rechts: 18.5vw;
+  --rahmen: calc(var(--px) * 7);
+  --px: 3px; /* Kantenlänge eines Bildpunkts, setzt js/untergrund.js */
+
+  --nacht: #1c1b29;
+  --schwarz: #0b0a10;
+  --linie: #24222f;
+  --holz: #8b5f3e;
+  --petrol: #1f5a6b;
+  --petrol-hell: #3a8aa0;
+  --gold: #f7cf57;
+  --gruen: #35c43b;
+  --teuer: #ff8a80;
+  --text: #f4f1ea;
+  --matt: #a3a1ad;
+  font-size: clamp(12px, 2.1vh, 22px);
 }
 
 * { box-sizing: border-box; }
@@ -12,16 +33,29 @@ html, body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #1c1b29;
+  background: var(--nacht);
+  color: var(--text);
+  font-family: 'Pixelify Sans', ui-monospace, monospace;
+  line-height: 1.2;
 }
 
-#untergrund {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
+ul, p, h2 { margin: 0; padding: 0; list-style: none; font-weight: 500; }
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
 }
+button:disabled { cursor: default; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- Untergrund und Gegenstände ---------- */
+#untergrund { position: fixed; inset: 0; image-rendering: pixelated; }
 
 #tisch {
   position: fixed;
@@ -31,7 +65,167 @@ html, body {
   right: var(--rechts);
 }
 
-/* Hochformat (Handy): Tisch fast über die ganze Breite, Leisten später oben und unten */
+.pixel {
+  display: block;
+  flex: none;
+  width: calc(var(--b) * var(--g, 2px));
+  height: calc(var(--h) * var(--g, 2px));
+  image-rendering: pixelated;
+}
+
+#raum { --g: var(--px); pointer-events: none; }
+#raum .pixel { position: fixed; }
+.telefon { top: calc(var(--oben) - var(--px) * 13); right: calc(var(--rechts) + var(--px) * 1); }
+.waschbecken { left: calc(100vw - var(--rechts) + var(--rahmen)); bottom: calc(var(--px) * 26); }
+.eimer { right: calc(var(--px) * 10); bottom: calc(var(--px) * -14); }
+
+/* ---------- Linke Leiste ---------- */
+#links {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--links) - var(--rahmen));
+  padding: 0 .8vw 0 .8vw;
+  display: flex;
+  flex-direction: column;
+}
+
+#taler {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  padding: .25em .5em .3em;
+  font-size: 1.5rem;
+  color: var(--gold);
+  background: var(--holz);
+  border: solid #5b3820;
+  border-width: 0 3px 4px;
+  text-shadow: 2px 2px 0 #3a2212;
+}
+
+.reiter { display: flex; gap: 4px; margin: .7rem 0 .4rem; }
+.reiter button {
+  flex: 1;
+  padding: .3em 0;
+  font-size: 1.1rem;
+  background: #3b3b46;
+  border-bottom: 3px solid #2a2a33;
+}
+.reiter button[aria-selected=true] { background: #2c7288; border-color: var(--petrol-hell); }
+
+.fach {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #6e6e78 transparent;
+}
+.leer { padding: 1.5rem .5rem; text-align: center; color: var(--matt); background: var(--schwarz); }
+
+.los, .verb {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  padding: .45em .6em;
+  text-align: left;
+}
+.los {
+  min-height: 4.4rem;
+  background: var(--schwarz);
+  border: 2px solid var(--linie);
+  border-top-width: 0;
+}
+.los[aria-pressed=true] { background: #17202b; border-color: var(--petrol-hell); border-top-width: 2px; }
+.los.zu { color: var(--matt); }
+.los.zu .text { align-items: center; font-size: 1.15rem; }
+
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15em; }
+.preis, .stufe { font-size: 1rem; }
+.preis { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; } /* Ziffern der Pixelschrift sind klein schlecht lesbar */
+.los .preis { color: var(--gold); }
+.los .stufe { display: flex; align-items: center; gap: .5em; }
+.los .stufe i { flex: 1; height: 5px; background: #173a1a; }
+.los .stufe i::before { content: ''; display: block; width: 0; height: 100%; background: var(--gruen); }
+
+/* ---------- Rechte Leiste ---------- */
+#rechts {
+  position: fixed;
+  top: calc(var(--oben) + 1vh);
+  right: .8vw;
+  width: calc(var(--rechts) - var(--rahmen) - 1.6vw);
+}
+#t-verb {
+  width: fit-content;
+  margin: 0 auto;
+  padding: .2em .7em .15em;
+  font-size: 1.5rem;
+  background: var(--petrol);
+  border: 3px solid var(--petrol-hell);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  text-shadow: 2px 2px 0 #10303a;
+}
+#verbesserungen { border: 3px solid var(--petrol-hell); background: var(--petrol); }
+#verbesserungen li + li { border-top: 3px solid var(--petrol-hell); }
+.preis.teuer { color: var(--teuer); }
+
+/* ---------- Querformat mit wenig Höhe (Handy quer) ---------- */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  :root { font-size: 11.5px; }
+  .verb { padding: .2em .5em; }
+  .verb .text { gap: 0; }
+  .los { min-height: 3.7rem; }
+  #rechts { top: 4px; }
+  #t-verb { font-size: 1.2rem; }
+  .pixel { --g: 1.5px; }
+  #raum { --g: 1.7px; }
+  .waschbecken { bottom: 0; }
+}
+
+/* ---------- Hochformat (Handy): Upgrades oben, Lose unten ---------- */
 @media (max-aspect-ratio: 1/1) {
-  :root { --oben: 15vh; --unten: 24vh; --links: 22px; --rechts: 22px; }
+  .preis, .stufe { font-size: .88rem; }
+  :root { --oben: 158px; --unten: 262px; --links: 22px; --rechts: 22px; font-size: 14px; }
+
+  #rechts { top: 46px; left: 8px; right: 8px; width: auto; }
+  #t-verb { position: absolute; top: -40px; right: 0; border-bottom: 3px solid var(--petrol-hell); border-radius: 4px; font-size: 1.2rem; }
+  #verbesserungen { display: flex; }
+  #verbesserungen li { flex: 1; min-width: 0; }
+  #verbesserungen li + li { border-top: 0; border-left: 3px solid var(--petrol-hell); }
+  .verb { padding: .4em; gap: .4em; }
+  .verb .pixel { --g: 1.2px; }
+  .verb .name { font-size: .92rem; }
+
+  #links { display: contents; }
+  #taler { position: fixed; top: 0; left: 8px; min-width: 7rem; font-size: 1.4rem; }
+  .reiter { position: fixed; left: 8px; bottom: 98px; margin: 0; width: 13rem; }
+  .reiter button { min-height: 40px; }
+  .fach { position: fixed; left: 0; right: 0; bottom: 0; height: 98px; padding: 6px 8px 10px; background: var(--nacht); overflow: auto hidden; }
+  #lose { display: flex; gap: 6px; height: 100%; }
+  #lose li { flex: 0 0 11.5rem; }
+  #lose li:has(.zu) { flex-basis: 9.5rem; }
+  .los { height: 100%; min-height: 0; border-top-width: 2px; }
+
+  .waschbecken { left: auto; right: 116px; bottom: 28px; }
+  .eimer { right: 8px; bottom: 52px; }
+}
+
+/* Tablet hochkant */
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) {
+  :root { font-size: 17px; --oben: 190px; --unten: 330px; }
+  #rechts { top: 54px; }
+  #t-verb { top: -48px; }
+  .verb .pixel { --g: 2px; }
+  .fach { height: 116px; }
+  .reiter { bottom: 116px; }
+  .waschbecken { right: calc(var(--px) * 62); bottom: 0; }
+  .eimer { bottom: 50px; }
+}
+
+/* Sehr schmale Handys: Symbole der Upgrades weglassen, damit der Text passt */
+@media (max-width: 370px) and (max-aspect-ratio: 1/1) {
+  .verb .pixel { display: none; }
 }
