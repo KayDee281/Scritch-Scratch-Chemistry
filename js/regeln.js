@@ -2,8 +2,10 @@
 window.REGELN = (function () {
   'use strict';
   const GANZ = .78; // ab diesem Anteil gilt ein Feld als freigerubbelt (ohne Verbesserung)
-  // Verbesserungen: Preis je Stufe. Münzgröße macht die Münze breiter, Rubbelkraft lässt Felder früher aufspringen.
-  const VERBESSERN = [50, 150, 450, 1350, 4000];
+  // Verbesserungen: Preis je Stufe. Münzgröße macht die Münze breiter, Rubbelkraft lässt Felder früher aufspringen,
+  // Glück macht Nieten seltener.
+  const VERBESSERN = { muenze: [50, 150, 450, 1350, 4000], kraft: [50, 150, 450, 1350, 4000], glueck: [100, 300, 900, 2700, 8000] };
+  const nieten = glueck => .2 - glueck * .03; // Anteil der Nieten: 20 % ohne Glück, 5 % auf der höchsten Stufe
   const muenzRadius = stufe => 5 + stufe * .8;
   const TELLER = 3; // Lohn für einen sauberen Teller
 
@@ -17,14 +19,15 @@ window.REGELN = (function () {
     return { richtig: w, falsch: -w * 3 / 5, perfekt: w * 2, preis: w * 6 / 5, frei: i ? WERTE[Math.min(i, WERTE.length) - 1] * 3 : 0 };
   };
 
-  /* Wie viele Felder richtig sind, mit Gewicht. Nur 1 Treffer = Niete: Sie bringt weniger, als das Los kostet,
+  /* Wie viele Felder richtig sind, wenn es keine Niete ist, mit Gewicht. Nur 1 Treffer = Niete (Anteil: nieten()): Sie bringt weniger, als das Los kostet,
      auch wenn man alles weiß. Dafür gibt es ab und zu Glückslose mit fast nur Treffern. */
   const TREFFER = {
-    4: [[1, 20], [2, 45], [3, 35]],
-    5: [[1, 20], [2, 35], [3, 30], [4, 15]],
-    6: [[1, 20], [2, 25], [3, 30], [4, 18], [5, 7]]
+    4: [[2, 58], [3, 22]],
+    5: [[2, 38], [3, 30], [4, 12]],
+    6: [[2, 26], [3, 30], [4, 18], [5, 6]]
   };
-  function anzahlRichtig(felder) {
+  function anzahlRichtig(felder, glueck = 0) {
+    if (Math.random() < nieten(glueck)) return 1;
     const t = TREFFER[felder]; let z = Math.random() * t.reduce((a, x) => a + x[1], 0);
     for (const [n, g] of t) if ((z -= g) < 0) return n;
     return t[0][0];
@@ -44,8 +47,8 @@ window.REGELN = (function () {
   }
 
   // Mindestens ein richtiges und ein falsches Feld, in zufälliger Reihenfolge
-  function zusammenstellen(dinge, reihe, felder) {
-    const gut = dinge.filter(d => d.gut), n = Math.min(anzahlRichtig(felder), gut.length);
+  function zusammenstellen(dinge, reihe, felder, glueck) {
+    const gut = dinge.filter(d => d.gut), n = Math.min(anzahlRichtig(felder, glueck), gut.length);
     return RL.mischen(ziehen(gut, n, reihe).concat(ziehen(dinge.filter(d => !d.gut), felder - n, reihe)));
   }
 
@@ -57,7 +60,7 @@ window.REGELN = (function () {
       const [w] = ziehen(art.varianten.map((_, i) => ({ f: String(i) })), 1, stand.gesehen(id + '#'));
       stand.merken(id + '#', [w.f]); v = art.varianten[w.f]; merk = id + '#' + w.f;
     }
-    const dinge = zusammenstellen(v.dinge, stand.gesehen(merk), art.plaetze.length);
+    const dinge = zusammenstellen(v.dinge, stand.gesehen(merk), art.plaetze.length, stand.stand.glueck);
     stand.merken(merk, dinge.map(d => d.f));
     return { v, dinge };
   }
@@ -80,5 +83,5 @@ window.REGELN = (function () {
     return summe >= 0 ? { taler: summe, schuld: 0 } : { taler: 0, schuld: -summe };
   }
 
-  return { TELLER, VERBESSERN, muenzRadius, WERTE, TREFFER, stufe, anzahlRichtig, verrechnen, ziehen, zusammenstellen, neuesLos, istFrei, punkte, abrechnen };
+  return { TELLER, VERBESSERN, muenzRadius, nieten, WERTE, TREFFER, stufe, anzahlRichtig, verrechnen, ziehen, zusammenstellen, neuesLos, istFrei, punkte, abrechnen };
 })();

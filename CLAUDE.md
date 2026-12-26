@@ -31,7 +31,7 @@ Chemie-Lernspiel im Browser im Stil von Rubbellos-Spielen. Zielgruppe: BOS 12 Te
 - `js/untergrund.js`: zeichnet Wand und Holztisch im Pixel-Look um das Element `#tisch`
 
 - `js/pixel.js`: Pixelzeichner für Gegenstände und Symbole (`PIXEL.bild('telefon')`)
-- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Münzgröße und Rubbelkraft sind kaufbar, die Wirkung von „Glück“ muss der Nutzer noch entscheiden.
+- `js/leisten.js`: Taler, Lose, Geräte, Upgrades, Gegenstände im Raum. Drei Upgrades mit je fünf Käufen: Münzgröße, Rubbelkraft, Glück (Nieten 20 % → 5 %). Preise und Wirkung in `js/regeln.js`.
 - `js/speicher.js`: Taler und Rekorde in `localStorage` (`STAND`)
 - `js/regeln.js`: reine Spiellogik (`REGELN`): ziehen, werten, abrechnen. Neue Logik hierher, mit Test.
 - `js/teller.js`: Nebenjob Teller waschen (`RL.teller`)
@@ -97,7 +97,7 @@ Ein Los legt `plaetze`, `radius`, `bild` (Symbol in `js/pixel.js`) und mit `stil
 - [x] Lose 3 bis 5: „Glückskatze“, „Triple 7“, „Doppelglück“ (Inhalte noch nicht freigegeben)
 - [ ] Weitere Lose (braucht neue Vorlagen), Stufen
 - [ ] Erklärkarten vor dem Üben
-- [x] Upgrades Münzgröße und Rubbelkraft
-- [ ] Upgrade „Glück“ (Wirkung mit dem Nutzer klären), Geräte
+- [x] Upgrades Münzgröße, Rubbelkraft und Glück
+- [ ] Geräte
 - [ ] Bonusaufgaben
 - [x] **Spielerklärung ganz am Anfang**: Spielprinzip mit allen Regeln, beim ersten Start automatisch, später erneut aufrufbar

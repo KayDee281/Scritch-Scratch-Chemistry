@@ -230,9 +230,28 @@ test('Doppelglück: Isotope haben gleiche Protonen- und andere Neutronenzahl', (
 
 test('Verbesserungen: Preise steigen, Wirkung bleibt im Rahmen, wird gespeichert', () => {
   const s = {}, w = spiel(s), R = w.REGELN;
-  R.VERBESSERN.forEach((p, i) => { if (i) assert.ok(p > R.VERBESSERN[i - 1]); });
+  for (const l of Object.values(R.VERBESSERN)) { assert.equal(l.length, 5); l.forEach((p, i) => { if (i) assert.ok(p > l[i - 1]); }); }
   assert.equal(R.muenzRadius(0), 5); assert.ok(R.muenzRadius(5) <= 9);
   assert.equal(R.istFrei(77, 100, 0), false); assert.equal(R.istFrei(77, 100, 1), true); assert.equal(R.istFrei(50, 100, 5), false, 'halb angerubbelt bleibt immer kostenlos');
   w.STAND.taler(60); w.STAND.verbessern('muenze', 50); w.STAND.erklaert();
   const n = spiel(s).STAND.stand; assert.equal(n.taler, 10); assert.equal(n.muenze, 1); assert.equal(n.erklaert, 1);
+});
+
+test('Glück: Nieten werden mit jeder Stufe seltener, raten lohnt sich trotzdem nie', () => {
+  const s = {}, w = spiel(s), R = w.REGELN, st = R.stufe(3), n = 40000;
+  for (const felder of Object.keys(R.TREFFER).map(Number)) for (let g = 0; g <= 5; g++) {
+    let nieten = 0, blind = 0, raten = 0;
+    for (let i = 0; i < n; i++) {
+      const gut = R.anzahlRichtig(felder, g), f = Array.from({ length: felder }, (_, k) => ({ ding: { gut: k < gut } }));
+      if (gut === 1) nieten++;
+      const summe = () => f.reduce((a, x) => a + (x.offen ? R.punkte(x.ding, st) : 0), 0) + R.abrechnen(f, st).extra - st.preis;
+      f.forEach(x => { x.offen = true; }); blind += summe(); f.forEach(x => { x.offen = Math.random() < .5; }); raten += summe();
+    }
+    assert.ok(Math.abs(nieten / n - (.2 - .03 * g)) < .01, felder + ' Felder, Stufe ' + g + ': ' + nieten / n);
+    assert.ok(blind < 0 && raten < 0, felder + ' Felder, Stufe ' + g + ': blind ' + (blind / n).toFixed(1) + ', raten ' + (raten / n).toFixed(1));
+  }
+  // Wirkt im echten Los und bleibt gespeichert
+  w.STAND.taler(100); w.STAND.verbessern('glueck', 100); assert.equal(spiel(s).STAND.stand.glueck, 1);
+  const anteil = g => { w.STAND.stand.glueck = g; let k = 0; for (let i = 0; i < 4000; i++) if (w.REGELN.neuesLos('stoffe', w.LOSE.stoffe, w.STAND).dinge.filter(d => d.gut).length === 1) k++; return k / 4000; };
+  assert.ok(anteil(0) > .17); assert.ok(anteil(5) < .07);
 });

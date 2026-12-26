@@ -3,7 +3,7 @@ window.STAND = (function () {
   'use strict';
   // Alter Spielname im Schlüssel: nicht ändern, sonst geht der Spielstand verloren
   const SCHLUESSEL = 'rubbellabor.v1';
-  const stand = { taler: 0, verdient: 0, bestesLos: 0, teller: 0, pfand: 0, erklaert: 0, muenze: 0, kraft: 0 };
+  const stand = { taler: 0, verdient: 0, bestesLos: 0, teller: 0, pfand: 0, erklaert: 0, muenze: 0, kraft: 0, glueck: 0 };
   const gesehen = {}; // je Los: gezeigte Dinge, das älteste zuerst
   let frei = []; // freigeschaltete Lose
   try {

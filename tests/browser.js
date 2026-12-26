@@ -154,7 +154,8 @@ async function teller(browser, _, name, [width, height]) {
   assert.ok(await p.evaluate(() => REGELN.WERTE.length === RL.themen.length), 'jedes Thema hat genau einen Wert');
   // Verbesserung kaufen
   const u = await taler(); await p.click('.verb:has-text("Münzgröße")'); assert.equal(await taler(), u - 50); assert.match(await p.textContent('.verb:has-text("Münzgröße")'), /150 Taler.*Stufe 2/);
-  assert.ok(await p.locator('.verb:has-text("Glück")').isDisabled());
+  assert.equal(await p.locator('.verb:has-text("Glück")').isDisabled(), await taler() < 100);
+  await p.evaluate(() => STAND.taler(100)); const g = await taler(); await p.click('.verb:has-text("Glück")'); assert.equal(await taler(), g - 100); assert.match(await p.textContent('.verb:has-text("Glück")'), /300 Taler.*Stufe 2/); await foto('-glueck');
   assert.deepEqual(fehler, []);
   await c.close();
 }

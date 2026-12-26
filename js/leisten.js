@@ -7,7 +7,7 @@
   const VERBESSERUNGEN = [
     { bild: 'muenze', name: 'Münzgröße', was: 'muenze' },
     { bild: 'kraft', name: 'Rubbelkraft', was: 'kraft' },
-    { bild: 'glueck', name: 'Glück' } // Wirkung noch offen, Nutzer fragen
+    { bild: 'glueck', name: 'Glück', was: 'glueck' }
   ];
 
   ['telefon', 'waschbecken'].forEach(n => $('.d-' + n).append(PIXEL.bild(n)));
@@ -51,19 +51,19 @@
   // ---------- Verbesserungen ----------
   VERBESSERUNGEN.forEach(v => {
     const li = neu('li'), k = neu('button', 'verb'), text = neu('span', 'text');
-    v.schild = neu('span', 'preis', 'kommt noch');
-    v.stufe = neu('span', 'stufe', v.was ? '' : '\u00a0'); v.knopf = k;
+    v.schild = neu('span', 'preis');
+    v.stufe = neu('span', 'stufe'); v.knopf = k;
     text.append(neu('span', 'name', v.name), v.schild, v.stufe);
     k.append(PIXEL.bild(v.bild), text);
     k.disabled = true;
-    k.addEventListener('click', () => { const preis = REGELN.VERBESSERN[STAND.stand[v.was]]; if (STAND.stand.taler >= preis) STAND.verbessern(v.was, preis); });
+    k.addEventListener('click', () => { const preis = REGELN.VERBESSERN[v.was][STAND.stand[v.was]]; if (STAND.stand.taler >= preis) STAND.verbessern(v.was, preis); });
     li.append(k); $('#verbesserungen').append(li);
   });
 
   STAND.beiAenderung(s => {
     $('#taler b').textContent = zahl(s.taler);
-    VERBESSERUNGEN.filter(v => v.was).forEach(v => {
-      const preis = REGELN.VERBESSERN[s[v.was]];
+    VERBESSERUNGEN.forEach(v => {
+      const preis = REGELN.VERBESSERN[v.was][s[v.was]];
       v.schild.textContent = preis ? zahl(preis) + ' Taler' : 'fertig';
       v.stufe.textContent = 'Stufe ' + (s[v.was] + 1);
       v.schild.classList.toggle('teuer', s.taler < preis);

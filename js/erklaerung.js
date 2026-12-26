@@ -4,7 +4,7 @@
   const SEITEN = [
     ['los0', 'So geht’s', '<p>Auf jedem Los steht eine <b>Aufgabe</b>, zum Beispiel: „Rubbel nur die Elemente frei!“</p><p>Rubbel ein Feld ein Stück an und schau, was drunter ist. <b>Anrubbeln kostet nichts.</b></p>'],
     ['muenze', 'Richtig oder falsch?', '<p><b>Passt das Feld?</b> Rubbel es ganz frei, dann bekommst du Taler.</p><p><b>Passt es nicht?</b> Lass es stehen! Ganz freigerubbelt kostet es dich Taler.</p><p>Warum etwas richtig oder falsch ist, steht jedes Mal unten auf dem Los.</p>'],
-    ['eimer0', 'Ab in den Müll', '<p>Sind nur noch falsche Felder übrig? Dann wirf das Los in den <b>Mülleimer</b>. Deinen Gewinn behältst du.</p><p>Alles gefunden und kein Fehler: Es gibt einen <b>Bonus</b>.</p><p>Manche Lose sind <b>Nieten</b> mit nur einem Treffer. Pech gehört dazu!</p>'],
+    ['eimer0', 'Ab in den Müll', '<p>Sind nur noch falsche Felder übrig? Dann wirf das Los in den <b>Mülleimer</b>. Deinen Gewinn behältst du.</p><p>Alles gefunden und kein Fehler: Es gibt einen <b>Bonus</b>.</p><p>Manche Lose sind <b>Nieten</b> mit nur einem Treffer. Mit dem Upgrade <b>Glück</b> werden sie seltener.</p>'],
     ['teller', 'Taler', '<p>Lose kosten Taler. Tippst du öfter auf ein Los, liegen <b>mehrere</b> auf dem Tisch.</p><p>Neue Lose schaltest du einmal frei. Sie sind teurer, bringen aber mehr.</p><p>Pleite? <b>Teller waschen</b> geht immer und ist gratis.</p>'],
     ['telefon', 'Hilfe', '<p>Nicht sicher? Ruf mit dem <b>Telefon</b> an und hol dir einen Tipp. Das ist kostenlos.</p><p>Lass dir Zeit, es läuft <b>keine Uhr</b>.</p><p class="tasten">Mit Tastatur: Pfeile bewegen, Leertaste rubbelt, T ruft an, M wirft weg.</p>']
   ];
