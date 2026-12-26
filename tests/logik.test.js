@@ -421,7 +421,7 @@ test('Molekülnamen folgen der Zahlwort-Regel', () => {
   let n = 0;
   for (const d of felder('namen')) {
     const [f, name] = d.f.split(' '), t = Object.entries(W.RL.atome(f)); if (t.length !== 2 || !VORN[t[0][0]] || !HINTEN[t[1][0]]) continue; n++;
-    const [[a, x], [b, y]] = t, vorn = x > 1 ? WORT[x] : ''; let soll = vorn + VORN[a].toLowerCase() + WORT[y] + HINTEN[b]; soll = (soll[0].toUpperCase() + soll.slice(1)).replace('monoox', 'monox');
+    const [[a, x], [b, y]] = t, vorn = x > 1 ? WORT[x] : ''; let soll = vorn + VORN[a].toLowerCase() + WORT[y] + HINTEN[b]; soll = (soll[0].toUpperCase() + soll.slice(1));
     assert.equal(d.gut, name === soll, d.f + ' soll ' + soll);
   }
   assert.ok(n > 45, n + ' Namen');
@@ -447,6 +447,30 @@ test('Kohlenwasserstoffe: Formeln, Namen und Isomere stimmen', () => {
     assert.equal(d.gut, arme.every(a => a.z.length === a.m && a.z.every(z => z > a.g && z <= n - a.g)) && kleinste, d.f);
     if (!d.gut) assert.ok(felder('iupac').some(x => x.v === 0 && x.gut && d.text.includes('Richtig: ' + x.f)) || /Butan|Pentan/.test(d.text), d.text);
   }
+});
+
+test('Ionengitter: nach dem Verschieben liegen gleiche Ladungen übereinander, vorher ungleiche', () => {
+  const reihen = v => { const m = {}; for (const [, x, y, k] of W.RL.B.gitter(v).matchAll(/<circle cx="(\d+)" cy="(\d+)"[^>]*class="(kat|ani)"/g)) (m[y] = m[y] || {})[x] = k; return Object.values(m); };
+  for (const v of [false, true]) {
+    const r = reihen(v); assert.equal(r.length, 4);
+    for (let i = 0; i < 3; i++) for (const x of Object.keys(r[i]).filter(x => r[i + 1][x])) assert.equal(r[i][x] === r[i + 1][x], v && i === 1, `verschoben ${v}, Reihe ${i + 1}, x ${x}`);
+    r.forEach(z => Object.values(z).forEach((k, i, a) => assert.ok(!i || k !== a[i - 1])));
+  }
+});
+
+test('Aufgaben im Lernheft: Lücken haben nur eine richtige Reihenfolge, Zahlen sind keine Unzahlen', () => {
+  const w = spiel(); for (const f of fs.readdirSync(path.join(wurzel, 'inhalt')).sort()) vm.runInContext(fs.readFileSync(path.join(wurzel, 'inhalt', f), 'utf8'), w, { filename: f });
+  let n = 0;
+  for (const t of w.RL.themen) for (const mach of t.aufgaben) for (let i = 0; i < 40; i++) {
+    const a = mach(), alles = JSON.stringify(a); n++;
+    assert.doesNotMatch(alles, /undefined|NaN|monoxid/, t.id + ' ' + alles.slice(0, 200));
+    if (a.antworten) {
+      assert.doesNotMatch(a.text, /___ (und|oder) ___/, t.id + ': vertauschbare Lücken: ' + a.text);
+      assert.equal(a.text.split('___').length - 1, a.antworten.length, a.text); assert.equal(new Set([...a.antworten, ...a.extra]).size, a.antworten.length + a.extra.length, a.text);
+    }
+    if (a.felder) a.felder.forEach(([name, zahl]) => assert.ok(Number.isInteger(zahl) && zahl >= 0, t.id + ' ' + name));
+  }
+  assert.ok(n > 4000, n + ' Aufgaben');
 });
 
 test('alle 22 Themen haben ein Los mit eigenem Symbol', () => {

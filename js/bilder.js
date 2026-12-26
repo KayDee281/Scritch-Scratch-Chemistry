@@ -99,7 +99,7 @@
       let h = '';
       const reihe = (y, ab, v) => { for (let i = 0; i < 6; i++) { const plus = (i + v) % 2 === 0; h += `<circle cx="${ab + i * 36}" cy="${y}" r="${plus ? 12 : 17}" class="${plus ? 'kat' : 'ani'}"/>` + t(ab + i * 36, y + 5, plus ? '+' : '−', 'mittel hell'); } };
       reihe(30, 40, 0); reihe(66, 40, 1);
-      if (verschoben) { reihe(112, 76, 1); reihe(148, 76, 0); h += pfeil(12, 130, 46, 130, 'rot') + `<path d="M20 89H290" class="strich"/>`; }
+      if (verschoben) { reihe(112, 76, 0); reihe(148, 76, 1); h += pfeil(12, 130, 46, 130, 'rot') + `<path d="M20 89H290" class="strich"/>`; }
       else { reihe(102, 40, 0); reihe(138, 40, 1); }
       return svg(300, 172, h, verschoben ? 'Verschobene Schichten: gleiche Ladungen stehen sich gegenüber' : 'Ionengitter: Plus und Minus wechseln sich ab');
     },

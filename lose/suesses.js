@@ -27,10 +27,10 @@
     titel: 'Süßes oder Saures',
     bild: 'suesses',
     varianten: [
-      suche('Rubbel nur Alkene frei!', 'Alkene', 'Alk**en**: Endung -en, Doppelbindung, genau doppelt so viele H wie C.', ['en']),
+      suche('Rubbel nur Alkene frei!', 'Alkene', 'Alk**en**: Endung -en, Doppelbindung, genau doppelt so viele H wie C. Ringe kommen hier nicht vor.', ['en']),
       { aufgabe: 'Rubbel nur richtige Namen frei!', gesucht: 'richtigen Namen', tipp: 'Die Zahl sagt, wo die Mehrfachbindung sitzt. Zähl von beiden Seiten, die **kleinere** gilt. Pent 5 C, Hex 6, Hept 7.', dinge: gezaehlt },
-      suche('Rubbel nur Alkine frei!', 'Alkine', 'Alk**in**: Endung -in, Dreifachbindung, doppelt so viele H wie C, **minus 2**.', ['in']),
-      suche('Rubbel nur Ungesättigtes frei!', 'ungesättigten Stoffe', 'Ungesättigt heißt: Doppel- oder Dreifachbindung. Also alles außer den Alkanen (-an, plus 2 H).', ['en', 'in'])
+      suche('Rubbel nur Alkine frei!', 'Alkine', 'Alk**in**: Endung -in, Dreifachbindung, doppelt so viele H wie C, **minus 2**. Ringe kommen hier nicht vor.', ['in']),
+      suche('Rubbel nur Ungesättigtes frei!', 'ungesättigten Stoffe', 'Ungesättigt heißt: Doppel- oder Dreifachbindung. Also alles außer den Alkanen (-an, plus 2 H). Ringe kommen hier nicht vor.', ['en', 'in'])
     ],
     plaetze: [[25, 68], [60, 68], [95, 68], [25, 98], [60, 98], [95, 98]],
     radius: 14,

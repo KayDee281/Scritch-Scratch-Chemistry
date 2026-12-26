@@ -54,6 +54,13 @@ Lerninhalte, vom Nutzer am 26.12.2026 **so übernommen, er prüft die Fragen sp�
 - `js/bilder.js`: Zeichnungen als SVG (Atome, Moleküle, Diagramme)
 - `inhalt/0-…3-*.js`: Erklärkarten und Aufgaben je Kapitel
 
+**Fachliche Vereinbarungen** (Durchsicht aller Inhalte am 26.12.2026, abgeglichen mit dem Schulskript):
+- Schreibweise wie im Skript: Kohlenstoff**monooxid**, Distickstoffmonooxid (ohne zweites o auch richtig, steht auf der Karte).
+- „Volle Stufe“ nur für Stufe 1 und 2. Bei Argon heißt es „8 Außenelektronen“, denn Stufe 3 fasst 18.
+- Salze von Metallen mit mehreren Ladungen mit römischer Zahl: Kupfer(II)-chlorid. Rost ist wasserhaltig, nicht einfach Fe2O3.
+- Energiewerte immer mit der Menge nennen (−890 kJ für 16 g Methan). Alkene und Alkine ohne Ringe.
+- Lückentexte so bauen, dass keine zwei Lücken vertauschbar sind (Test prüft „___ und ___“).
+
 ## Spielprinzip (vom Nutzer bestätigt)
 1. Ein Los stellt eine Aufgabe, z. B. „Rubbel nur die Elemente frei“. 5 bis 7 Felder, mindestens 1 richtig, fast immer auch 1 falsch.
 2. Anrubbeln ist kostenlos. Erst ein ganz freigerubbeltes Feld zählt (Goldmine: richtig +5, falsch −3). Angezeigt wird nur die Zahl, **keine rote oder grüne Hinterlegung**. Immer mit Erklärung.

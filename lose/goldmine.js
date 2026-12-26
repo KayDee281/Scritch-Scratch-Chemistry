@@ -54,13 +54,13 @@
     ['O3', 'Ozon', 'drei'], ['P4', 'Phosphor', 'vier'], ['S8', 'Schwefel', 'ring']
   ];
   const VERBINDUNGEN = [
-    ['H2O', 'Wasser', 'a2b'], ['CO2', 'Kohlenstoffdioxid', 'ab2'], ['CO', 'Kohlenstoffmonoxid', 'ab'], ['CH4', 'Methan', 'ab4'], ['NH3', 'Ammoniak', 'ab3'],
+    ['H2O', 'Wasser', 'a2b'], ['CO2', 'Kohlenstoffdioxid', 'ab2'], ['CO', 'Kohlenstoffmonooxid', 'ab'], ['CH4', 'Methan', 'ab4'], ['NH3', 'Ammoniak', 'ab3'],
     ['C2H6', 'Ethan', 'c2h6'], ['C2H4', 'Ethen', 'c2h4'], ['C2H2', 'Ethin', 'c2h2'],
     ['HCl', 'Chlorwasserstoff', 'ab'], ['HF', 'Fluorwasserstoff', 'ab'], ['H2S', 'Schwefelwasserstoff', 'a2b'], ['H2O2', 'Wasserstoffperoxid', 'h2o2'],
-    ['SO2', 'Schwefeldioxid', 'ab2w'], ['SO3', 'Schwefeltrioxid', 'ab3'], ['NO', 'Stickstoffmonoxid', 'ab'], ['NO2', 'Stickstoffdioxid', 'ab2w'],
+    ['SO2', 'Schwefeldioxid', 'ab2w'], ['SO3', 'Schwefeltrioxid', 'ab3'], ['NO', 'Stickstoffmonooxid', 'ab'], ['NO2', 'Stickstoffdioxid', 'ab2w'],
     ['NaCl', 'Kochsalz', 'gitter'], ['KCl', 'Kaliumchlorid', 'gitter'], ['KBr', 'Kaliumbromid', 'gitter'], ['NaF', 'Natriumfluorid', 'gitter'],
     ['MgO', 'Magnesiumoxid', 'gitter'], ['CaO', 'Branntkalk', 'gitter'], ['CuO', 'Kupferoxid', 'gitter'], ['ZnS', 'Zinksulfid', 'gitter'],
-    ['CaCl2', 'Calciumchlorid', 'ab2'], ['MgCl2', 'Magnesiumchlorid', 'ab2'], ['Al2O3', 'Aluminiumoxid', 'a2b3'], ['Fe2O3', 'Eisenoxid (Rost)', 'a2b3'],
+    ['CaCl2', 'Calciumchlorid', 'ab2'], ['MgCl2', 'Magnesiumchlorid', 'ab2'], ['Al2O3', 'Aluminiumoxid', 'a2b3'], ['Fe2O3', 'Eisenoxid', 'a2b3'],
     ['NaOH', 'Natriumhydroxid', 'abc'], ['CaCO3', 'Kalk', 'abc3']
   ];
 

@@ -34,7 +34,7 @@
     id: 'symbole', k: 0, titel: 'Elementsymbole', ohnePSE: true, ziel: 'Du kennst die wichtigsten Symbole und weißt, wie man sie schreibt.',
     karten: [
       { h: 'Kurzschrift für Elemente', t: 'Jedes Element hat ein **Symbol** aus ein oder zwei Buchstaben. Der erste ist immer **groß**, der zweite immer **klein**: H, He, C, Ca, Cl.',
-        frage: 'Warum ist es ein Riesenunterschied, ob du Co oder CO schreibst?', a: '{Co} ist ein einzelnes Symbol: das Metall **Cobalt**. {CO} sind zwei Symbole, C und O: das giftige Gas **Kohlenstoffmonoxid**. Jeder Großbuchstabe startet ein neues Element.' },
+        frage: 'Warum ist es ein Riesenunterschied, ob du Co oder CO schreibst?', a: '{Co} ist ein einzelnes Symbol: das Metall **Cobalt**. {CO} sind zwei Symbole, C und O: das giftige Gas **Kohlenstoffmonooxid**. Jeder Großbuchstabe startet ein neues Element.' },
       { h: 'Symbole, die man erraten kann', t: 'Viele Symbole passen zum deutschen Namen: **He** Helium, **Li** Lithium, **Mg** Magnesium, **Al** Aluminium, **Si** Silicium, **P** Phosphor, **S** Schwefel, **Cl** Chlor, **Ca** Calcium, **Zn** Zink, **Br** Brom, **I** Iod.',
         frage: 'Mg oder Mn: Welches ist Magnesium? Überlege dir eine Eselsbrücke.', a: '**Mg** ist Ma**g**nesium, Mn ist Ma**n**gan. Der zweite Buchstabe ist oft der, der das Wort unverwechselbar macht.' },
       { h: 'Symbole aus alten Namen', t: 'Manche Symbole kommen aus dem Lateinischen oder Griechischen:\n**Fe** ferrum = Eisen, **Cu** cuprum = Kupfer, **Ag** argentum = Silber, **Au** aurum = Gold, **Pb** plumbum = Blei.\n**H** hydrogenium = Wasserstoff, **O** oxygenium = Sauerstoff, **N** nitrogenium = Stickstoff.',

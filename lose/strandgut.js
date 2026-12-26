@@ -7,7 +7,7 @@
   const FRAGEN = [
     [2, 'H2O', 'H'], [3, 'H2O', 'O'], [3, 'H2O', 'H'], [2, 'CO2', 'O'], [3, 'CO2', 'O'], [4, 'CO2', 'C'], [2, 'NH3', 'H'], [3, 'NH3', 'H'], [1, 'CH4', 'H'], [2, 'CH4', 'H'], [3, 'O2', 'O'], [5, 'O2', 'O'],
     [2, 'N2', 'N'], [4, 'H2', 'H'], [3, 'Cl2', 'Cl'], [2, 'SO3', 'O'], [3, 'SO2', 'O'], [2, 'HCl', 'H'], [3, 'NaCl', 'Cl'], [3, 'MgCl2', 'Cl'], [2, 'AlCl3', 'Cl'], [1, 'Al2O3', 'O'], [2, 'Al2O3', 'Al'], [2, 'Fe2O3', 'O'],
-    [1, 'H2SO4', 'O'], [2, 'H2SO4', 'O'], [2, 'P2O5', 'O'], [1, 'C2H6', 'H'], [2, 'C3H8', 'C'], [1, 'Ca(OH)2', 'O'], [1, 'Mg(OH)2', 'H'], [1, 'Al(OH)3', 'O']
+    [1, 'H2SO4', 'O'], [2, 'H2SO4', 'O'], [2, 'N2O5', 'O'], [1, 'C2H6', 'H'], [2, 'C3H8', 'C'], [1, 'Ca(OH)2', 'O'], [1, 'Mg(OH)2', 'H'], [1, 'Al(OH)3', 'O']
   ];
   const dinge = FRAGEN.flatMap(([k, formel, e]) => {
     const index = RL.atome(formel)[e], n = k * index, vor = (k > 1 ? k + ' ' : '') + formel, klammer = formel.includes('(');

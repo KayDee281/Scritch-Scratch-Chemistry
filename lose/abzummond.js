@@ -21,8 +21,8 @@
     ['Eisen und Schwefel', 'Eisen +|Schwefel', 'Einmal gezündet, glüht das Gemisch von selbst durch.'],
     ['Kohle im Grill', 'Kohle|im Grill', 'Kohlenstoff verbrennt. Mit der Wärme grillst du.'],
     ['Zement wird hart', 'Zement|wird hart', 'Zement reagiert mit Wasser und wird dabei warm.'],
-    ['ΔH = −890 kJ', 'ΔH =|−890 kJ', 'Minus heißt: Die Stoffe verlieren Energie, sie wird frei. So viel gibt Methan beim Verbrennen ab.'],
-    ['ΔH = −572 kJ', 'ΔH =|−572 kJ', 'Minus heißt: Energie wird frei. Das ist der Wert für Knallgas.'],
+    ['ΔH = −890 kJ', 'ΔH =|−890 kJ', 'Minus heißt: Die Stoffe verlieren Energie, sie wird frei. So viel geben 16 g Methan beim Verbrennen ab.'],
+    ['ΔH = −572 kJ', 'ΔH =|−572 kJ', 'Minus heißt: Energie wird frei. So viel, wenn aus Knallgas 36 g Wasser entstehen.'],
     ['ΔH < 0', 'ΔH &lt; 0', 'Kleiner als 0 heißt negativ: Energie wird frei.'],
     ['Produkte haben weniger Energie', 'Produkte|tiefer', 'Liegen die Produkte tiefer als die Edukte, wurde Energie frei.']
   ], ENDO = [
@@ -33,14 +33,14 @@
     ['Akku laden', 'Akku|laden', 'Beim Laden steckst du Energie hinein, sie wird in den Stoffen gespeichert.'],
     ['Brausetablette', 'Brause-|tablette', 'Miss nach: Das Wasser wird kälter. Die Reaktion holt sich Wärme.'],
     ['Backpulver im Ofen', 'Backpulver|im Ofen', 'Natron zerfällt erst, wenn der Ofen Wärme liefert.'],
-    ['Stickstoff und Sauerstoff', 'N₂ + O₂|→ 2 NO', 'Das klappt nur bei großer Hitze, zum Beispiel im Blitz.'],
+    ['Stickstoff und Sauerstoff', 'N₂ + O₂|→ 2 NO', 'Dafür muss viel Energie hinein, zum Beispiel aus einem Blitz.'],
     ['Erdöl cracken', 'Erdöl|cracken', 'Lange Ketten zerbrechen nur, wenn man ständig heizt.'],
-    ['Gips brennen', 'Gips|brennen', 'Gipsstein gibt sein Wasser nur ab, wenn man ihn erhitzt.'],
+    ['Gips brennen', 'Gips|brennen', 'Gipsstein gibt nur Wasser ab, solange man ihn erhitzt.'],
     ['Aluminium herstellen', 'Aluminium|herstellen', 'Dafür braucht man sehr viel Strom.'],
     ['Kochsalz zerlegen', 'Kochsalz|zerlegen', 'Zurück zu Natrium und Chlor geht es nur mit viel Strom.'],
     ['Ozon entsteht', 'Ozon|entsteht', 'Ozon hat mehr Energie als Sauerstoff. Sie kommt aus dem UV-Licht.'],
-    ['ΔH = +178 kJ', 'ΔH =|+178 kJ', 'Plus heißt: Die Stoffe nehmen Energie auf. Das ist der Wert fürs Kalkbrennen.'],
-    ['ΔH = +572 kJ', 'ΔH =|+572 kJ', 'Plus heißt: Energie muss hinein. So viel kostet es, Wasser zu zerlegen.'],
+    ['ΔH = +178 kJ', 'ΔH =|+178 kJ', 'Plus heißt: Die Stoffe nehmen Energie auf. So viel brauchen 100 g Kalk beim Brennen.'],
+    ['ΔH = +572 kJ', 'ΔH =|+572 kJ', 'Plus heißt: Energie muss hinein. So viel kostet es, 36 g Wasser zu zerlegen.'],
     ['ΔH > 0', 'ΔH &gt; 0', 'Größer als 0 heißt positiv: Energie wird aufgenommen.'],
     ['Produkte haben mehr Energie', 'Produkte|höher', 'Liegen die Produkte höher als die Edukte, wurde Energie aufgenommen.']
   ];

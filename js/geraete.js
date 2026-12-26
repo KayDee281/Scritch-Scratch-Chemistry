@@ -43,16 +43,19 @@
   }
 
   // ---------- Atombaukasten ----------
+  // Stabile Kerne (Nukleonenzahl) von Wasserstoff bis Calcium
+  const STABIL = [[1, 2], [3, 4], [6, 7], [9], [10, 11], [12, 13], [14, 15], [16, 17, 18], [19], [20, 21, 22], [23], [24, 25, 26], [27], [28, 29, 30], [31], [32, 33, 34, 36], [35, 37], [36, 38, 40], [39, 41], [40, 42, 43, 44, 46, 48]];
   const EDELGAS = { 2: 'Helium', 10: 'Neon', 18: 'Argon' }, LADUNG = { 1: 1, 2: 2, 3: 3, 5: -3, 6: -2, 7: -1 };
   const hoch = q => (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '-');
   // Was hat man da gebaut? Reine Beschreibung, getestet in tests/logik.test.js
   RL.atomText = function (p, n, e) {
     if (!p) return 'Fang mit den **Protonen** an. Sie legen fest, welches Element es wird.';
     const x = RL.elemente[p - 1], N = x.A - x.Z, q = p - e, aus = [`**${x.name}**: ${p} ${p === 1 ? 'Proton' : 'Protonen'}, also Ordnungszahl ${p}.`];
-    aus.push(n === N ? `Das häufigste Isotop, {^${x.A}${x.s}}.` : p > 1 && !n ? 'Ohne Neutronen hält dieser Kern nicht zusammen.' : `Isotop {^${p + n}${x.s}}. Am häufigsten ist {^${x.A}${x.s}} mit ${N} Neutronen.`);
+    aus.push(n === N ? `Das häufigste Isotop, {^${x.A}${x.s}}.` : p > 1 && !n ? 'Ohne Neutronen hält dieser Kern nicht zusammen.' : `Isotop {^${p + n}${x.s}}${STABIL[p - 1].includes(p + n) ? '' : ', es zerfällt'}. Am häufigsten ist {^${x.A}${x.s}} mit ${N} Neutronen.`);
     aus.push(!q ? 'Gleich viele Elektronen wie Protonen: **neutral**.' : q > 0 ? `${q} ${q === 1 ? 'Elektron fehlt' : 'Elektronen fehlen'}: Kation **{${x.s}^${hoch(q)}}**.` : `${-q} ${q === -1 ? 'Elektron' : 'Elektronen'} zu viel: Anion **{${x.s}^${hoch(q)}}**.`);
     if (q && EDELGAS[e] && LADUNG[x.hg] === q && p !== 5) aus.push(`Außen wie ${EDELGAS[e]}: Das ist sein übliches Ion.`);
-    else if (!q && EDELGAS[e]) aus.push('Die äußere Stufe ist voll: ein Edelgas.');
+    else if (!q && EDELGAS[e]) aus.push(`${e === 2 ? 'Stufe 1 ist voll' : 'Außen sitzen 8 Elektronen'}: ein Edelgas.`);
+    else if (q && (p > 1 || Math.abs(q) > 1)) aus.push('So ein Ion kommt kaum vor.');
     return aus.join(' ');
   };
   // Aufträge: { text, ok(p, n, e) }
@@ -110,7 +113,7 @@
     const zeig = e => { farbe = e && e[3]; leinwand.setAttribute('aria-label', e ? 'Flamme: ' + e[2] : 'Blaue Brennerflamme'); malen(); };
     const knopfReihe = (liste, tun) => { wahl.replaceChildren(...liste.map(e => { const b = el('button', 'antwort', e[1]); b.type = 'button'; b.addEventListener('click', () => tun(e, b)); return b; })); };
     function erkunden() {
-      kopf.innerHTML = 'Welches Salz hältst du in die Flamme?';
+      kopf.innerHTML = 'Ein Salz von welchem Metall?';
       text.innerHTML = RL.fmt('Die Wärme hebt Elektronen auf eine **höhere Stufe**. Beim **Zurückfallen** geben sie Licht ab, bei jedem Element in einer anderen Farbe.'); zeig(null);
       knopfReihe(FLAMMEN, e => { zeig(e); text.innerHTML = RL.fmt(`**${e[1]}** färbt die Flamme **${e[2]}**. Die Abstände seiner Stufen passen genau zu dieser Farbe.`); });
       fuss.replaceChildren(knopf('Unbekannte Probe (+' + LOHN + ' Taler)', raten));

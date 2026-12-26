@@ -20,14 +20,14 @@
 
   // Bildet der Stoff ein Ionengitter?
   const stoff = (gut, grund) => ([f, name, g]) => ({ f, symbol: RL.formel(f), name, klasse: 'beere', gut, text: `**{${f}}${gut ? ':** Stimmt! ' : '?** Nein. '}${g || grund}` });
-  const STOFFE = [['NaCl', 'Kochsalz'], ['KBr', ''], ['MgO', ''], ['CaF2', 'Flussspat'], ['CaCl2', ''], ['Al2O3', 'Korund'], ['KI', ''], ['ZnS', ''], ['Na2S', ''], ['Li2O', ''], ['BaCl2', '']].map(stoff(true, 'Metall und Nichtmetall: Das ist ein Salz aus Ionen.'))
+  const STOFFE = [['NaCl', 'Kochsalz'], ['KBr', ''], ['MgO', ''], ['CaF2', 'Flussspat'], ['CaCl2', ''], ['Al2O3', 'Korund'], ['KI', ''], ['K2O', ''], ['Na2S', ''], ['Li2O', ''], ['BaCl2', '']].map(stoff(true, 'Metall und Nichtmetall: Das ist ein Salz aus Ionen.'))
     .concat([['CaCO3', 'Kalk', '{Ca^2+} und das Molekül-Ion {CO3^2-} bilden ein Gitter.'], ['NH4Cl', 'Salmiak', 'Ammonium {NH4^+} spielt hier die Rolle des Metall-Ions.']].map(stoff(true)))
     .concat([['H2O', 'Wasser'], ['CO2', ''], ['CH4', 'Methan'], ['NH3', 'Ammoniak'], ['HCl', ''], ['SO2', ''], ['C2H6', 'Ethan'], ['PCl3', '']].map(stoff(false, 'Nur Nichtmetalle: Sie teilen sich Elektronen und bilden Moleküle.')))
     .concat([['O2', ''], ['N2', '']].map(stoff(false, 'Das ist ein Element aus Molekülen, ganz ohne Ionen.'))).concat([['Fe', 'Eisen'], ['Cu', 'Kupfer'], ['Au', 'Gold']].map(stoff(false, 'Ein reines Metall hat keine Minus-Ionen. Zum Salz fehlt das Nichtmetall.')));
 
   // Schmelztemperaturen: nur Paare, bei denen Ladung und Größe eindeutig entscheiden
-  const HEISS = [['MgO', 2800, 2], ['CaO', 2600, 2], ['SrO', 2500, 2], ['BaO', 1900, 2], ['CaS', 2500, 2], ['Al2O3', 2050, 3], ['CaF2', 1420, 2], ['MgF2', 1260, 2], ['SrF2', 1480, 2], ['NaF', 990, 'F^-', 'Cl^-'], ['LiF', 850, 'F^-', 'Cl^-']];
-  const KALT = [['KCl', 770, 'K^+', 'Na^+'], ['RbCl', 720, 'Rb^+', 'Na^+'], ['CsCl', 645, 'Cs^+', 'Na^+'], ['NaBr', 750, 'Br^-', 'Cl^-'], ['NaI', 660, 'I^-', 'Cl^-'], ['KBr', 735, 'K^+ und Br^-', ''], ['KI', 680, 'K^+ und I^-', ''], ['RbBr', 690, 'Rb^+ und Br^-', ''], ['CsBr', 635, 'Cs^+ und Br^-', ''], ['CsI', 625, 'Cs^+ und I^-', '']];
+  const HEISS = [['MgO', 2800, 2], ['CaO', 2600, 2], ['SrO', 2500, 2], ['BaO', 1900, 2], ['CaS', 2500, 2], ['Al2O3', 2050, 3], ['CaF2', 1420, 2], ['MgF2', 1260, 2], ['SrF2', 1480, 2], ['NaF', 995, 'F^-', 'Cl^-'], ['LiF', 850, 'F^-', 'Cl^-']];
+  const KALT = [['KCl', 770, 'K^+', 'Na^+'], ['RbCl', 720, 'Rb^+', 'Na^+'], ['CsCl', 645, 'Cs^+', 'Na^+'], ['NaBr', 750, 'Br^-', 'Cl^-'], ['NaI', 660, 'I^-', 'Cl^-'], ['KBr', 735, 'K^+ und Br^-', ''], ['KI', 680, 'K^+ und I^-', ''], ['RbBr', 690, 'Rb^+ und Br^-', ''], ['CsBr', 635, 'Cs^+ und Br^-', ''], ['CsI', 630, 'Cs^+ und I^-', '']];
   const ionen = s => s.split(' und ').map(x => '{' + x + '}').join(' und ');
   const SCHMELZE = HEISS.map(([f, t, wie, gegen]) => ({ f, klasse: 'mitte wuerfel', schild: RL.formel(f), gut: true, text: `**{${f}}:** Stimmt, etwa ${t} °C! ${gegen ? `${ionen(wie)} ist kleiner als ${ionen(gegen)}, die Ionen sind sich näher.` : `Hier sind Ionen ${wie === 3 ? 'sogar dreifach' : 'doppelt'} geladen, das zieht stärker an.`}` }))
     .concat(KALT.map(([f, t, wie, gegen]) => ({ f, klasse: 'mitte wuerfel', schild: RL.formel(f), gut: false, text: `**{${f}}?** Nein, schon bei etwa ${t} °C. ${gegen ? `Gleiche Ladung, aber ${ionen(wie)} ist größer als ${ionen(gegen)}.` : `Gleiche Ladung, aber ${ionen(wie)} sind größer.`}` })));
@@ -39,7 +39,7 @@
     bild: 'kristallklar',
     varianten: [
       { aufgabe: 'Rubbel nur, was auf Salze zutrifft!', gesucht: 'Eigenschaften von Salzen', tipp: 'Denk ans Gitter: starke Anziehung, feste Plätze. Beweglich werden die Ionen erst in der Schmelze oder in Wasser.', dinge: EIGENSCHAFTEN },
-      { aufgabe: 'Was bildet ein Ionengitter?', gesucht: 'Salze', tipp: 'Salz = **Metall + Nichtmetall**. Nur Nichtmetalle: Moleküle. Nur Metall: kein Salz.', dinge: STOFFE },
+      { aufgabe: 'Was bildet ein Ionengitter?', gesucht: 'Salze', tipp: 'Salz = **Metall + Nichtmetall**. Oder Ammonium {NH4^+} + Nichtmetall. Sonst: nur Nichtmetalle = Moleküle.', dinge: STOFFE },
       { aufgabe: 'Was schmilzt später als NaCl?', gesucht: 'Salze mit höherer Schmelztemperatur', tipp: 'NaCl schmilzt bei 801 °C. Stärker halten Ionen mit **höherer Ladung** (2+, 2−) und **kleinere** Ionen.', dinge: SCHMELZE }
     ],
     plaetze: [[41, 65], [79, 65], [22, 102], [60, 102], [98, 102]],

@@ -17,7 +17,7 @@
     const grund = `${name} (HG ${RL.roem(hg)}) ${q > 0 ? 'gibt' : 'nimmt'} ${zahlwort(Math.abs(q))} ${q > 0 ? 'ab' : 'auf'}`;
     return [ding(s, q, true, `**{${s}^${HOCH(q)}}:** Stimmt! ${grund}, dann ist es außen wie ${gas}.`)]
       .concat(falsch.map(x => ding(s, x, false, `**{${s}^${HOCH(x)}}?** Nein. ${grund}: {${s}^${HOCH(q)}}.`)));
-  }).concat([['He', 'Helium'], ['Ne', 'Neon'], ['Ar', 'Argon']].map(([s, name], i) => { const q = i === 1 ? -1 : 1; return ding(s, q, false, `**{${s}^${HOCH(q)}}?** Nein. ${name} ist ein Edelgas, außen ist schon alles voll. Es bildet keine Ionen.`); }));
+  }).concat([['He', 'Helium'], ['Ne', 'Neon'], ['Ar', 'Argon']].map(([s, name], i) => { const q = i === 1 ? -1 : 1; return ding(s, q, false, `**{${s}^${HOCH(q)}}?** Nein. ${name} ist ein Edelgas, außen sitzen schon ${i ? 8 : 2} Elektronen. Es bildet keine Ionen.`); }));
 
   // Panzer: Sechseck in der Mitte, sechs Platten ringsum (Lage in Rasterpunkten)
   const MX = 60, MY = 85.5, RX = 40.5, RY = 38, SX = 19.5, SY = 14.5;
