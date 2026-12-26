@@ -364,4 +364,5 @@ button.ding:not(:disabled):hover .pixel { filter: brightness(1.1); }
   .d-waschbecken { display: none; }
   .d-telefon { --g: 1.1px; top: 112px; right: 6px; }
   .d-eimer { --g: 1.2px; bottom: 98px; }
+  .los-text { left: calc(var(--s) * 3); top: calc(var(--s) * 126); width: calc(var(--s) * 114); height: calc(var(--s) * 31); padding: 0 4px; line-height: 1.15; background: #f4e6c8; border: 2px solid #c08a4d; }
 }

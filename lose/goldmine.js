@@ -3,21 +3,73 @@
   'use strict';
   window.LOSE = window.LOSE || {};
 
+  // Anordnungen der Atome: [Nummer der Sorte, x, y, Radius]
+  const FORM = {
+    metall: [[0, -5, 3], [0, 5, 3], [0, 0, -4]],
+    einzeln: [[0, 0, 0, 6]],
+    paar: [[0, -4, 0], [0, 4, 0]],
+    drei: [[0, -7, 2], [0, 7, 2], [0, 0, -2]],
+    vier: [[0, 0, -5], [0, -6, 3], [0, 6, 3], [0, 0, 1]],
+    ring: [0, 1, 2, 3, 4, 5, 6, 7].map(i => [0, 6.5 * Math.cos(i * Math.PI / 4), 6 * Math.sin(i * Math.PI / 4), 3]),
+    ab: [[0, -4, 0], [1, 4, 0]],
+    gitter: [[0, -4, -5, 4.2], [1, 4, -5, 4.2], [1, -4, 2, 4.2], [0, 4, 2, 4.2]],
+    a2b: [[0, -6, 3], [0, 6, 3], [1, 0, -1]],
+    ab2: [[1, -7, 0], [1, 7, 0], [0, 0, 0]],
+    ab2w: [[1, -7, 3], [1, 7, 3], [0, 0, -1]],
+    ab3: [[1, -7, 3], [1, 7, 3], [1, 0, -6], [0, 0, 1]],
+    ab4: [[1, -6, -5, 3], [1, 6, -5, 3], [1, -6, 3, 3], [1, 6, 3, 3], [0, 0, -1]],
+    a2b2: [[1, -8, -3], [1, 8, 3], [0, -4, 0], [0, 4, 0]],
+    h2o2: [[0, -8, -3], [0, 8, 3], [1, -4, 0], [1, 4, 0]],
+    a2b3: [[1, -8, 1, 3.8], [1, 0, 1, 3.8], [1, 8, 1, 3.8], [0, -4, -4, 3.8], [0, 4, -4, 3.8]],
+    c2h2: [[1, -9, 0], [1, 9, 0], [0, -4, 0], [0, 4, 0]],
+    c2h4: [[1, -8, -5, 3], [1, -8, 3, 3], [1, 8, -5, 3], [1, 8, 3, 3], [0, -4, -1], [0, 4, -1]],
+    c2h6: [[1, -9, -1, 3], [1, 9, -1, 3], [1, -4, -6, 3], [1, 4, -6, 3], [1, -4, 4, 3], [1, 4, 4, 3], [0, -4, -1, 4], [0, 4, -1, 4]],
+    abc: [[0, -7, 0], [2, 7, 0], [1, 0, 0]],
+    abc3: [[2, -2, 3, 3.2], [2, 8, 3, 3.2], [2, 3, -7, 3.2], [1, 3, -1, 3.4], [0, -7, -3, 4.2]]
+  };
+  const sorten = f => [...new Set(f.match(/[A-Z][a-z]?/g))];
+  const kugeln = (f, form) => FORM[form].map(([i, x, y, g]) => [sorten(f)[i], x, y, g]);
+  const ZAHL = ['', '', 'zwei', 'drei', 'vier', '', '', '', 'acht'];
+
+  const element = ([f, name, form]) => {
+    const n = FORM[form].length;
+    const grund = form === 'metall' ? `nur ${name}atome, also ein Element.`
+      : form === 'einzeln' ? `einzelne ${name}atome, nur eine Sorte. Element!`
+      : `${ZAHL[n]} Atome, aber nur eine Sorte. Element!`;
+    return { f, gut: true, kugeln: kugeln(f, form), text: `**${name} {${f}}:** ${grund}` };
+  };
+  const verbindung = ([f, name, form]) => {
+    const s = sorten(f);
+    return { f, gut: false, kugeln: kugeln(f, form), text: `**${name} {${f}}:** ${s.slice(0, -1).join(', ')} und ${s[s.length - 1]} sind ${ZAHL[s.length]} Sorten, also eine Verbindung.` };
+  };
+
+  const ELEMENTE = [
+    ['Au', 'Gold', 'metall'], ['Ag', 'Silber', 'metall'], ['Cu', 'Kupfer', 'metall'], ['Fe', 'Eisen', 'metall'], ['Al', 'Aluminium', 'metall'],
+    ['Mg', 'Magnesium', 'metall'], ['Zn', 'Zink', 'metall'], ['Na', 'Natrium', 'metall'], ['K', 'Kalium', 'metall'], ['Ca', 'Calcium', 'metall'],
+    ['Pb', 'Blei', 'metall'], ['Sn', 'Zinn', 'metall'], ['Ni', 'Nickel', 'metall'], ['Co', 'Cobalt', 'metall'], ['Ti', 'Titan', 'metall'],
+    ['C', 'Kohlenstoff', 'metall'], ['Si', 'Silicium', 'metall'],
+    ['He', 'Helium', 'einzeln'], ['Ne', 'Neon', 'einzeln'], ['Ar', 'Argon', 'einzeln'],
+    ['H2', 'Wasserstoff', 'paar'], ['O2', 'Sauerstoff', 'paar'], ['N2', 'Stickstoff', 'paar'], ['F2', 'Fluor', 'paar'],
+    ['Cl2', 'Chlor', 'paar'], ['Br2', 'Brom', 'paar'], ['I2', 'Iod', 'paar'],
+    ['O3', 'Ozon', 'drei'], ['P4', 'Phosphor', 'vier'], ['S8', 'Schwefel', 'ring']
+  ];
+  const VERBINDUNGEN = [
+    ['H2O', 'Wasser', 'a2b'], ['CO2', 'Kohlenstoffdioxid', 'ab2'], ['CO', 'Kohlenstoffmonoxid', 'ab'], ['CH4', 'Methan', 'ab4'], ['NH3', 'Ammoniak', 'ab3'],
+    ['C2H6', 'Ethan', 'c2h6'], ['C2H4', 'Ethen', 'c2h4'], ['C2H2', 'Ethin', 'c2h2'],
+    ['HCl', 'Chlorwasserstoff', 'ab'], ['HF', 'Fluorwasserstoff', 'ab'], ['H2S', 'Schwefelwasserstoff', 'a2b'], ['H2O2', 'Wasserstoffperoxid', 'h2o2'],
+    ['SO2', 'Schwefeldioxid', 'ab2w'], ['SO3', 'Schwefeltrioxid', 'ab3'], ['NO', 'Stickstoffmonoxid', 'ab'], ['NO2', 'Stickstoffdioxid', 'ab2w'],
+    ['NaCl', 'Kochsalz', 'gitter'], ['KCl', 'Kaliumchlorid', 'gitter'], ['KBr', 'Kaliumbromid', 'gitter'], ['NaF', 'Natriumfluorid', 'gitter'],
+    ['MgO', 'Magnesiumoxid', 'gitter'], ['CaO', 'Branntkalk', 'gitter'], ['CuO', 'Kupferoxid', 'gitter'], ['ZnS', 'Zinksulfid', 'gitter'],
+    ['CaCl2', 'Calciumchlorid', 'ab2'], ['MgCl2', 'Magnesiumchlorid', 'ab2'], ['Al2O3', 'Aluminiumoxid', 'a2b3'], ['Fe2O3', 'Eisenoxid (Rost)', 'a2b3'],
+    ['NaOH', 'Natriumhydroxid', 'abc'], ['CaCO3', 'Kalk', 'abc3']
+  ];
+
   LOSE.stoffe = {
     titel: 'Goldmine',
     aufgabe: 'Rubbel nur die Elemente frei!',
     tipp: 'Zähle nicht die Atome, sondern die **verschiedenen Sorten**. Eine Sorte = Element.',
     gesucht: 'Elemente',
-    dinge: [
-      { f: 'Au', gut: true, kugeln: [['Au', -5, 3], ['Au', 5, 3], ['Au', 0, -4]], text: '**Gold {Au}:** nur Goldatome, also ein Element.' },
-      { f: 'Fe', gut: true, kugeln: [['Fe', -5, 3], ['Fe', 5, 3], ['Fe', 0, -4]], text: '**Eisen {Fe}:** nur Eisenatome, also ein Element.' },
-      { f: 'O2', gut: true, kugeln: [['O', -4, 0], ['O', 4, 0]], text: '**Sauerstoff {O2}:** zwei Atome, aber nur eine Sorte. Element!' },
-      { f: 'N2', gut: true, kugeln: [['N', -4, 0], ['N', 4, 0]], text: '**Stickstoff {N2}:** zwei Atome, aber nur eine Sorte. Element!' },
-      { f: 'H2O', gut: false, kugeln: [['H', -6, 3], ['H', 6, 3], ['O', 0, -1]], text: '**Wasser {H2O}:** H und O sind zwei Sorten, also eine Verbindung.' },
-      { f: 'CO2', gut: false, kugeln: [['O', -7, 0], ['O', 7, 0], ['C', 0, 0]], text: '**Kohlenstoffdioxid {CO2}:** C und O sind zwei Sorten, also eine Verbindung.' },
-      { f: 'CH4', gut: false, kugeln: [['H', -5, -4], ['H', 5, -4], ['H', -5, 4], ['H', 5, 4], ['C', 0, 0]], text: '**Methan {CH4}:** C und H sind zwei Sorten, also eine Verbindung.' },
-      { f: 'NaCl', gut: false, kugeln: [['Na', -4, -4], ['Cl', 4, -4], ['Cl', -4, 4], ['Na', 4, 4]], text: '**Kochsalz {NaCl}:** Na und Cl sind zwei Sorten, also eine Verbindung.' }
-    ],
+    dinge: ELEMENTE.map(element).concat(VERBINDUNGEN.map(verbindung)),
 
     // Zeichnung in Rasterpunkten (120 x 160). Felder und Textflächen: siehe js/los.js
     zeichnen(r, zufall) {

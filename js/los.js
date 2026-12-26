@@ -4,9 +4,14 @@
   'use strict';
   const B = 120, H = 160, RADIUS = 14, MUENZE = 5;
   const PLAETZE = [[25, 79], [60, 79], [95, 79], [25, 111], [60, 111], [95, 111]];
-  const GANZ = .78;                 // ab diesem Anteil gilt ein Feld als freigerubbelt
-  const WERT = { richtig: 5, falsch: -3, perfekt: 10 };
-  const FARBE = { H: ['#ffffff', '#c9ced6'], O: ['#ec5145', '#a92920'], C: ['#50505e', '#2a2a34'], N: ['#5a86ea', '#2f55ad'], Fe: ['#b4bcc6', '#7c8590'], Au: ['#ffd34d', '#cf8f17'], Na: ['#b190ee', '#7a57bd'], Cl: ['#62c97d', '#2f8a4a'] };
+  const FARBE = {
+    H: ['#ffffff', '#c9ced6'], O: ['#ec5145', '#a92920'], C: ['#50505e', '#2a2a34'], N: ['#5a86ea', '#2f55ad'], S: ['#f4e04a', '#c0a51c'], P: ['#ff9a3d', '#c7641a'],
+    F: ['#c9f27a', '#8dbb3a'], Cl: ['#62c97d', '#2f8a4a'], Br: ['#b5502f', '#75301a'], I: ['#8a4aa8', '#582a70'],
+    Na: ['#b190ee', '#7a57bd'], K: ['#d78ae6', '#9a52ab'], Mg: ['#f3b98a', '#bd7f50'], Ca: ['#8fc4d6', '#548da1'], Al: ['#cfd6e2', '#939db0'],
+    Fe: ['#b4bcc6', '#7c8590'], Cu: ['#e08a55', '#a4562a'], Zn: ['#a3b0c9', '#6b7894'], Au: ['#ffd34d', '#cf8f17'], Ag: ['#e8edf2', '#a9b4bf'],
+    Pb: ['#737a8c', '#474d5e'], Sn: ['#c4c2b4', '#8b8978'], Ni: ['#b9c4a8', '#7f8c6c'], Co: ['#6d8fd0', '#40609c'], Ti: ['#a9a4b8', '#726c84'], Si: ['#8b7f6e', '#5a5044'],
+    He: ['#ffe3ec', '#e0a3b8'], Ne: ['#ff9d8a', '#d4604c'], Ar: ['#8ee0e6', '#4ba5ad']
+  };
   const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const tisch = document.getElementById('tisch');
@@ -27,8 +32,8 @@
     art.zeichnen(r, zufall);
     felder.forEach(({ x, y, ding }) => {
       r.oval(x, y, RADIUS + 1.5, RADIUS + 1.5, '#2b1a10').oval(x, y, RADIUS, RADIUS, '#f0e3c6').wo((X, Y, c) => c === '#f0e3c6' && Math.hypot(X - x, Y - y) < RADIUS && Math.hypot(X - x - 1, Y - y - 2) > RADIUS - .5, '#d3c19b');
-      ding.kugeln.forEach(([e, dx, dy]) => {
-        const g = e === 'H' ? 3.4 : 4.8, X = x + dx, Y = y - 4 + dy;
+      ding.kugeln.forEach(([e, dx, dy, radius]) => {
+        const g = radius || (e === 'H' ? 3.4 : 4.8), X = x + dx, Y = y - 4 + dy;
         r.oval(X, Y, g + 1, g + 1, '#231c22').oval(X, Y, g, g, FARBE[e][1]).oval(X - .7, Y - .7, g - 1, g - 1, FARBE[e][0]).punkt(Math.floor(X - g * .4), Math.floor(Y - g * .4), '#ffffff');
       });
     });
@@ -59,9 +64,8 @@
     if (los) { los.wurzel.focus(); return; }
     if (zettel) { zettel.remove(); zettel = null; }
 
-    // 2 bis 4 richtige Felder, der Rest falsch
-    const n = RL.zufall(2, 4);
-    const dinge = RL.mischen(RL.probe(art.dinge.filter(d => d.gut), n).concat(RL.probe(art.dinge.filter(d => !d.gut), 6 - n)));
+    const dinge = REGELN.zusammenstellen(art.dinge, STAND.gesehen(id));
+    STAND.merken(id, dinge.map(d => d.f));
     const felder = PLAETZE.map(([x, y], i) => ({ x, y, ding: dinge[i], offen: false, voll: 0, weg: 0 }));
 
     const wurzel = el('div', 'rubbellos'); wurzel.tabIndex = 0;
@@ -75,7 +79,7 @@
     wurzel.append(folie, text, muenze);
     tisch.append(wurzel);
 
-    los = { id, art, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, fehler: 0, mx: 60, my: 95 };
+    los = { id, art, felder, wurzel, folie, text, muenze, ctx: folie.getContext('2d'), maske: new Uint8Array(B * H), kruemel: [], gewinn: 0, mx: 60, my: 95 };
     felder.forEach((f, i) => {
       for (let y = f.y - RADIUS; y < f.y + RADIUS; y++) for (let x = f.x - RADIUS; x < f.x + RADIUS; x++)
         if (Math.hypot(x + .5 - f.x, y + .5 - f.y) <= RADIUS) { los.maske[y * B + x] = i + 1; f.voll++; }
@@ -112,15 +116,15 @@
       }
     }
     if (!etwas) return;
-    felder.forEach((f, i) => { if (!f.offen && f.weg / f.voll >= GANZ) aufdecken(f, i + 1); });
+    felder.forEach((f, i) => { if (!f.offen && REGELN.istFrei(f.weg, f.voll)) aufdecken(f, i + 1); });
     if (los) { folieZeichnen(); anstossen(); }
   }
 
   function aufdecken(f, nr) {
     f.offen = true;
     for (let i = 0; i < los.maske.length; i++) if (los.maske[i] === nr) los.maske[i] = 0;
-    const gut = f.ding.gut, plus = STAND.taler(gut ? WERT.richtig : WERT.falsch);
-    los.gewinn += plus; if (!gut) los.fehler++;
+    const gut = f.ding.gut, plus = STAND.taler(REGELN.punkte(f.ding));
+    los.gewinn += plus;
     f.schild.classList.add(gut ? 'gut' : 'schlecht');
     const zahl = el('div', 'flug ' + (gut ? 'gut' : 'schlecht'), (plus > 0 ? '+' : plus < 0 ? '−' : '') + Math.abs(plus));
     zahl.style.setProperty('--x', f.x); zahl.style.setProperty('--y', f.y);
@@ -188,8 +192,8 @@
   function wegwerfen() {
     if (!los) return;
     const l = los, a = l.wurzel.getBoundingClientRect(), z = eimer.getBoundingClientRect();
-    const verpasst = l.felder.filter(f => f.ding.gut && !f.offen), perfekt = !verpasst.length && !l.fehler;
-    if (perfekt) l.gewinn += STAND.taler(WERT.perfekt);
+    const { verpasst, perfekt, extra } = REGELN.abrechnen(l.felder);
+    if (perfekt) l.gewinn += STAND.taler(extra);
     los = null; zug = null; tasten.clear(); eimer.disabled = true;
     l.wurzel.classList.add('fliegt');
     l.wurzel.style.transform = `translate(${z.left + z.width / 2 - a.left - a.width / 2}px, ${z.top + z.height * .15 - a.top - a.height / 2}px) rotate(25deg) scale(.08)`;
@@ -198,7 +202,7 @@
     const rekord = STAND.losFertig(l.gewinn);
     notiz('<h2>' + (perfekt ? 'Perfekt!' : verpasst.length ? 'Da war noch was!' : 'Geschafft!') + '</h2>'
       + '<p class="summe">' + (l.gewinn < 0 ? '−' : '+') + Math.abs(l.gewinn) + ' Taler</p>'
-      + (perfekt ? '<p>Alle ' + l.art.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + WERT.perfekt + ' Taler extra.</p>' : '')
+      + (perfekt ? '<p>Alle ' + l.art.gesucht + ' gefunden, kein Fehler. Dafür gibt es ' + extra + ' Taler extra.</p>' : '')
       + (verpasst.length ? '<p>Übersehen:</p><ul>' + verpasst.map(f => '<li>' + RL.fmt(f.ding.text) + '</li>').join('') + '</ul>' : '')
       + '<p class="rekord">' + (rekord ? 'Neuer Rekord für ein Los!' : 'Bestes Los: ' + STAND.stand.bestesLos + ' Taler') + '</p>', l.id);
   }
